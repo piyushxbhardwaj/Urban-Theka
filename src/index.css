@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+/* ================================================================== */
+/*  Urban Theka — Design System                                        */
+/* ================================================================== */
+
+@theme {
+  /* ---- Brand colours ---- */
+  --color-ut-bg: #0a0a0f;
+  --color-ut-surface: #12121a;
+  --color-ut-surface-2: #1a1a25;
+  --color-ut-border: #2a2a3a;
+  --color-ut-text: #e0dfe6;
+  --color-ut-text-muted: #8888a0;
+  --color-ut-accent: #f59e0b;
+  --color-ut-accent-glow: #fbbf24;
+  --color-ut-neon-pink: #ec4899;
+  --color-ut-neon-blue: #3b82f6;
+  --color-ut-neon-green: #22c55e;
+  --color-ut-danger: #ef4444;
+
+  /* ---- Typography ---- */
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, monospace;
+
+  /* ---- Sizing ---- */
+  --spacing-boombox: 2rem;
+}
+
+/* ================================================================== */
+/*  Global reset & defaults                                            */
+/* ================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-display);
+  background: var(--color-ut-bg);
+  color: var(--color-ut-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100dvh;
+}
+
+#root {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ================================================================== */
+/*  Scrollbar                                                          */
+/* ================================================================== */
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-ut-surface);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-ut-border);
+  border-radius: 3px;
+}
+
+/* ================================================================== */
+/*  Equalizer bar animation                                            */
+/* ================================================================== */
+
+@keyframes eq-bar {
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: var(--eq-h, 20px);
+  }
+}
+
+.eq-bar {
+  width: 3px;
+  border-radius: 1.5px;
+  background: var(--color-ut-accent);
+  animation: eq-bar var(--eq-speed, 0.6s) ease-in-out infinite;
+}
+
+/* ================================================================== */
+/*  Neon glow utilities                                                */
+/* ================================================================== */
+
+.glow-amber {
+  box-shadow: 0 0 15px rgba(245, 158, 11, 0.3),
+              0 0 30px rgba(245, 158, 11, 0.1);
+}
+
+.text-glow-amber {
+  text-shadow: 0 0 10px rgba(245, 158, 11, 0.5),
+               0 0 20px rgba(245, 158, 11, 0.2);
+}
+
+/* ================================================================== */
+/*  Progress / range input                                             */
+/* ================================================================== */
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-ut-border);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-ut-accent);
+  margin-top: -5px;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.4);
+  transition: transform 0.15s ease;
+}
+
+input[type="range"]:hover::-webkit-slider-thumb {
+  transform: scale(1.3);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-ut-border);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-ut-accent);
+  border: none;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.4);
+}
