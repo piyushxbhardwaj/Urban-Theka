@@ -2,10 +2,17 @@ import { useCallback } from 'react';
 
 interface VolumeControlProps {
   volume: number;        // 0–100
+  isMuted: boolean;
   onVolumeChange: (vol: number) => void;
+  onToggleMute: () => void;
 }
 
-export default function VolumeControl({ volume, onVolumeChange }: VolumeControlProps) {
+export default function VolumeControl({
+  volume,
+  isMuted,
+  onVolumeChange,
+  onToggleMute,
+}: VolumeControlProps) {
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       onVolumeChange(Number(e.target.value));
@@ -13,16 +20,16 @@ export default function VolumeControl({ volume, onVolumeChange }: VolumeControlP
     [onVolumeChange],
   );
 
-  const isMuted = volume === 0;
   const isLow = volume > 0 && volume <= 40;
+  const knobRotation = -120 + (volume / 100) * 240;
 
   return (
     <div className="flex items-center gap-2">
       <button
         id="btn-mute"
         type="button"
-        onClick={() => onVolumeChange(isMuted ? 70 : 0)}
-        className="w-8 h-8 flex items-center justify-center text-ut-text-muted hover:text-ut-accent transition-colors"
+        onClick={onToggleMute}
+        className={`flex h-8 w-8 items-center justify-center rounded-md border border-ut-border bg-[#171727] transition-colors hover:text-ut-accent ${isMuted ? 'text-ut-accent' : 'text-ut-text-muted'}`}
         aria-label={isMuted ? 'Unmute' : 'Mute'}
       >
         {isMuted ? (
@@ -40,15 +47,32 @@ export default function VolumeControl({ volume, onVolumeChange }: VolumeControlP
         )}
       </button>
 
+      <div className="hidden items-center gap-2 sm:flex">
+        <div className="knob knob-sm">
+          <span style={{ transform: `translateX(-50%) rotate(${knobRotation}deg)` }} />
+        </div>
+        <input
+          id="volume-slider"
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={volume}
+          onChange={handleChange}
+          className="h-1 w-24 accent-ut-accent"
+          aria-label="Volume"
+        />
+      </div>
+
       <input
-        id="volume-slider"
+        id="volume-slider-mobile"
         type="range"
         min={0}
         max={100}
         step={1}
         value={volume}
         onChange={handleChange}
-        className="w-24 h-1 accent-ut-accent"
+        className="h-1 w-16 accent-ut-accent sm:hidden"
         aria-label="Volume"
       />
     </div>

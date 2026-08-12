@@ -1,59 +1,72 @@
-import { tracks } from '../data/tracks';
-import type { PlayerState } from '../types';
+import type { CSSProperties } from 'react';
+import type { PlayerState, Track } from '../types';
 
 interface TrackInfoProps {
   state: PlayerState;
+  currentTrack: Track | null;
 }
 
-export default function TrackInfo({ state }: TrackInfoProps) {
-  const track = tracks[state.currentTrackIndex];
-  const thumbUrl = track.coverUrl
-    ? track.coverUrl
-    : `https://img.youtube.com/vi/${track.videoId}/mqdefault.jpg`;
+export default function TrackInfo({
+  state,
+  currentTrack,
+}: TrackInfoProps) {
+  if (!currentTrack) {
+    return (
+      <div className="flex min-h-[86px] flex-col justify-center">
+        <h2 className="font-display text-2xl uppercase leading-none tracking-[0.08em] text-ut-text sm:text-[1.75rem]">
+          URBAN THEKA
+        </h2>
+        <p className="mt-1 text-xs uppercase tracking-[0.18em] text-ut-accent">
+          YOUR DIGITAL DESI ADDA
+        </p>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex items-center gap-4">
-      {/* Album art */}
-      <div className="relative w-20 h-20 rounded-lg overflow-hidden shadow-lg shadow-black/40 flex-shrink-0 group">
-        <img
-          src={thumbUrl}
-          alt={`${track.title} cover`}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-        />
+    <div className="flex items-center gap-3 sm:gap-4">
+      <div className="group relative h-[4.5rem] w-[4.5rem] flex-shrink-0 overflow-hidden rounded-md border border-ut-border shadow-lg shadow-black/45 sm:h-20 sm:w-20">
+        {currentTrack.artwork ? (
+          <img
+            src={currentTrack.artwork}
+            alt={`${currentTrack.title} artwork`}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-black/55 text-[0.6rem] uppercase tracking-[0.16em] text-ut-text-muted">
+            No Art
+          </div>
+        )}
+
         {state.playing && (
-          <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+          <div className="absolute inset-0 flex items-center justify-center bg-black/30">
             <Equalizer />
           </div>
         )}
+
         {state.error && (
-          <div className="absolute inset-0 bg-red-900/60 flex items-center justify-center">
-            <span className="text-xs text-white font-mono">!</span>
+          <div className="absolute inset-0 flex items-center justify-center bg-red-900/60">
+            <span className="text-xs text-white">!</span>
           </div>
         )}
       </div>
 
-      {/* Track metadata */}
       <div className="min-w-0 flex-1">
-        <h2 className="text-base font-semibold text-ut-text truncate leading-tight">
-          {track.title}
+        <h2 className="truncate font-display text-2xl uppercase leading-none tracking-[0.08em] text-ut-text sm:text-[1.75rem]">
+          {currentTrack.title}
         </h2>
-        <p className="text-sm text-ut-text-muted truncate mt-0.5">
-          {track.artist}
+        <p className="mt-1 truncate text-xs uppercase tracking-[0.18em] text-ut-accent">
+          {currentTrack.artist}
         </p>
-        <p className="text-xs text-ut-text-muted/60 truncate mt-0.5 font-mono">
-          {track.album}
+        <p className="mt-0.5 truncate text-[0.62rem] uppercase tracking-[0.18em] text-ut-text-muted">
+          {currentTrack.album}
         </p>
-        {state.error && (
-          <p className="text-xs text-ut-danger mt-1 font-mono">
-            {state.error}
-          </p>
-        )}
+        {state.error && <p className="mt-1 text-xs text-ut-danger">{state.error}</p>}
       </div>
     </div>
   );
 }
 
-/* ---- Mini equalizer inside album art ---- */
 function Equalizer() {
   const bars = [
     { h: '16px', speed: '0.45s', delay: '0s' },
@@ -64,7 +77,7 @@ function Equalizer() {
   ];
 
   return (
-    <div className="flex items-end gap-[2px] h-7">
+    <div className="flex h-7 items-end gap-[2px]">
       {bars.map((b, i) => (
         <span
           key={i}
@@ -74,7 +87,7 @@ function Equalizer() {
               '--eq-h': b.h,
               '--eq-speed': b.speed,
               animationDelay: b.delay,
-            } as React.CSSProperties
+            } as CSSProperties
           }
         />
       ))}

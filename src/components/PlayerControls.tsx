@@ -2,7 +2,7 @@ import type { PlayerState } from '../types';
 
 interface PlayerControlsProps {
   state: PlayerState;
-  onTogglePlay: () => void;
+  onTogglePlay: () => void | Promise<void>;
   onNext: () => void;
   onPrev: () => void;
 }
@@ -13,17 +13,14 @@ export default function PlayerControls({
   onNext,
   onPrev,
 }: PlayerControlsProps) {
-  const disabled = !state.playerReady;
-
   return (
-    <div className="flex items-center justify-center gap-4">
+    <div className="flex items-center justify-center gap-2 sm:gap-3">
       {/* Previous */}
       <button
         id="btn-prev"
         type="button"
-        disabled={disabled}
         onClick={onPrev}
-        className="w-10 h-10 rounded-full flex items-center justify-center text-ut-text-muted hover:text-ut-text hover:bg-ut-surface-2 transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed active:scale-90"
+        className="h-10 w-10 rounded-md border border-ut-border bg-gradient-to-b from-[#242439] to-[#111122] text-ut-text-muted shadow-[0_2px_0_rgba(0,0,0,0.75)] transition-all duration-200 hover:-translate-y-[1px] hover:text-ut-text active:translate-y-[1px]"
         aria-label="Previous track"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
@@ -35,9 +32,8 @@ export default function PlayerControls({
       <button
         id="btn-play-pause"
         type="button"
-        disabled={disabled}
         onClick={onTogglePlay}
-        className="w-14 h-14 rounded-full bg-gradient-to-br from-ut-accent to-amber-600 flex items-center justify-center text-ut-bg shadow-lg shadow-amber-500/30 hover:shadow-amber-500/50 transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed active:scale-90 hover:scale-105"
+        className="h-14 w-16 rounded-md border border-ut-accent/80 bg-gradient-to-b from-ut-accent to-[#d4471f] text-ut-bg shadow-[0_0_20px_rgba(255,107,43,0.35)] transition-all duration-200 hover:-translate-y-[1px] hover:shadow-[0_0_26px_rgba(255,107,43,0.5)] active:translate-y-[1px]"
         aria-label={state.playing ? 'Pause' : 'Play'}
       >
         {state.playing ? (
@@ -55,9 +51,8 @@ export default function PlayerControls({
       <button
         id="btn-next"
         type="button"
-        disabled={disabled}
         onClick={onNext}
-        className="w-10 h-10 rounded-full flex items-center justify-center text-ut-text-muted hover:text-ut-text hover:bg-ut-surface-2 transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed active:scale-90"
+        className="h-10 w-10 rounded-md border border-ut-border bg-gradient-to-b from-[#242439] to-[#111122] text-ut-text-muted shadow-[0_2px_0_rgba(0,0,0,0.75)] transition-all duration-200 hover:-translate-y-[1px] hover:text-ut-text active:translate-y-[1px]"
         aria-label="Next track"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
