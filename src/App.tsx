@@ -159,6 +159,12 @@ function App() {
                 {state.radioMode ? 'DESI RADIO ON' : 'TURN ON DESI RADIO'}
               </button>
 
+              <p className="pt-1 text-[0.58rem] uppercase leading-relaxed tracking-[0.16em] text-ut-text-muted/60">
+                All tracks are original synthetic demo audio — no real songs or
+                artists. Replace with licensed music in{' '}
+                <span className="text-ut-gold">public/audio/</span>.
+              </p>
+
               <p className="pt-1 text-[0.6rem] uppercase tracking-[0.2em] text-ut-text-muted/70">
                 REFERENCE PLAYLISTS
               </p>

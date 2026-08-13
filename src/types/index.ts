@@ -22,6 +22,8 @@ export interface Track {
   year: string;
   artwork?: string;
   audioUrl: string;
+  /** True for the original synthetic demo tracks shipped with the repo. */
+  isDemo?: boolean;
 }
 
 export type RepeatMode = 'off' | 'all' | 'one';

@@ -55,6 +55,11 @@ export default function TrackInfo({ state, currentTrack }: TrackInfoProps) {
           {currentTrack.artist}
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
+          {currentTrack.isDemo && (
+            <span className="rounded border border-ut-danger/50 bg-ut-danger/10 px-1.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.14em] text-[#ff8d86]">
+              Synthetic Demo
+            </span>
+          )}
           <span className="rounded border border-ut-gold/40 bg-ut-gold/10 px-1.5 py-0.5 text-[0.58rem] uppercase tracking-[0.14em] text-ut-gold">
             {currentTrack.language}
           </span>

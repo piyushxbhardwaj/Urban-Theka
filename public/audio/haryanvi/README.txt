@@ -1,15 +1,17 @@
-Haryanvi tracks (MP3). Currently these are ORIGINAL SYNTHETIC DEMO TRACKS —
-generated in-project with ffmpeg, no copyrighted material. They exist so the
-radio is fully playable while you source real, licensed Haryanvi tracks.
+Haryanvi demo tracks (MP3).
 
-Replace each file with your licensed track keeping the same filename:
+These are ORIGINAL SYNTHETIC DEMO AUDIO generated in-project
+(scripts/gen-demo-tracks.mjs) — dhol-style percussion + bass synthesized from
+scratch. No real songs, artists, melodies, lyrics, samples, or copyrighted
+recordings. Each file's ID3 tags label it as a synthetic demo.
 
-  hukka.mp3
-  teeja.mp3
-  daaru-wargi.mp3
-  aankh-maare.mp3
-  kala-doriya.mp3
-  gormint.mp3
+  demo-dance-01.mp3
+  demo-folk-02.mp3
+  demo-party-03.mp3
+  demo-classic-04.mp3
+  demo-party-05.mp3
+  demo-desi-06.mp3
 
-To add more songs, add entries to CATALOG in src/data/tracks.ts and drop the
-files here. To regenerate the demo tracks: node /tmp/opencode/gen-theka-tracks.mjs
+To use properly licensed Haryanvi music later: drop your licensed file here,
+then update the matching entry in src/data/tracks.ts (title, artist, audioUrl,
+and remove the isDemo flag).

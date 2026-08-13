@@ -113,6 +113,11 @@ export default function TrackList({ tracks, currentTrackId, playing, onSelectTra
                       {track.artist}
                     </p>
                     <div className="mt-1 flex items-center gap-1.5">
+                      {track.isDemo && (
+                        <span className="rounded border border-ut-danger/50 bg-ut-danger/10 px-1 py-px text-[0.52rem] font-bold uppercase tracking-[0.14em] text-[#ff8d86]">
+                          Demo
+                        </span>
+                      )}
                       <span
                         className={`rounded border px-1 py-px text-[0.52rem] uppercase tracking-[0.14em] ${
                           track.language === 'Punjabi'

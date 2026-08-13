@@ -1,8 +1,8 @@
 # Urban Theka
 
 An immersive retro Punjabi + Haryanvi music experience. A full-screen, film-grain
-boombox radio that plays classic desi tracks with native HTML5 audio — no login,
-no Spotify, no setup.
+boombox radio — no login, no Spotify, no setup. Audio plays via native HTML5
+`<audio>` only (no YouTube, no SDKs).
 
 ## Experience
 
@@ -12,34 +12,33 @@ no Spotify, no setup.
 4. Flip on **DESI RADIO** for a mixed Punjabi/Haryanvi stream with no immediate repeats.
 5. Browse the **Track Library** drawer — filter by Punjabi / Haryanvi or search.
 
-## Install and Run
+## Current audio: original synthetic demos
+
+The 12 bundled tracks are **original synthetic demo audio** generated in-project
+with `scripts/gen-demo-tracks.mjs` (dhol-style percussion + bass synthesized from
+scratch). They are **not** real Punjabi/Haryanvi songs — no real artists, titles,
+melodies, lyrics, or samples. Every entry in `src/data/tracks.ts` is flagged
+`isDemo: true` and the UI shows a "Synthetic Demo" badge.
+
+They exist so play, pause, next, previous, shuffle, repeat, auto-next, seek, and
+DESI RADIO are all fully testable.
+
+Regenerate them any time with:
 
 ```bash
-npm install
-npm run dev
+node scripts/gen-demo-tracks.mjs
 ```
 
-## Build Check
+(requires `ffmpeg` on PATH)
 
-```bash
-npm run build
-```
+## Adding properly licensed music
 
-## Where to add your music
+1. Put the licensed file in `public/audio/punjabi/` or `public/audio/haryanvi/`.
+2. Update the matching entry in `src/data/tracks.ts` — set `title`, `artist`,
+   `year`, `audioUrl`, and remove the `isDemo` flag.
+3. To add new songs, append new entries to `CATALOG` in `src/data/tracks.ts`.
 
-Drop MP3 files (or .ogg / .wav) into:
-
-- `public/audio/punjabi/` — Punjabi tracks
-- `public/audio/haryanvi/` — Haryanvi tracks
-
-File names must match the `audioUrl` paths in `src/data/tracks.ts`
-(e.g. `/audio/punjabi/gidde-vich-aaja.mp3` → `public/audio/punjabi/gidde-vich-aaja.mp3`).
-
-**No audio files ship with the repository yet**, so every track shows
-"Track unavailable" until a matching file exists. Add files to the folders above
-and they play immediately — no code changes needed.
-
-To add more songs, add a new entry to `CATALOG` in `src/data/tracks.ts`.
+Nothing else in the app needs to change.
 
 ## Where to add the retro background photo
 
@@ -62,6 +61,19 @@ Optional external references (links only — never fetched, never played):
 
 - **Space** play/pause · **N/P** next/previous · **S** shuffle · **R** repeat · **D** DESI RADIO
 - **M** mute · **←/→** seek · **↑/↓** volume
+
+## Install and Run
+
+```bash
+npm install
+npm run dev
+```
+
+## Build Check
+
+```bash
+npm run build
+```
 
 ## Tech
 
