@@ -22,7 +22,9 @@ export interface Track {
   year?: string;
   artwork?: string;
   /** Official YouTube video ID played via the IFrame Player API. */
-  youtubeId: string;
+  youtubeId?: string;
+  /** Optional official YouTube playlist ID. When set, the whole playlist plays. */
+  playlistId?: string;
 }
 
 export type RepeatMode = 'off' | 'all' | 'one';

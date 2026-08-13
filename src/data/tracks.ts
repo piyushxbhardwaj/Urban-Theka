@@ -29,6 +29,15 @@ export const CATALOG: Track[] = [
     year: '2025',
     youtubeId: 'Sgz4GtqOPmo',
   },
+  {
+    id: 'hy-playlist-01',
+    title: 'Most Popular Haryanvi Songs',
+    artist: 'Top Haryanvi',
+    language: 'Haryanvi',
+    category: 'Haryanvi Party',
+    year: '2025',
+    playlistId: 'PLnrhyvUIM6RtYsvw4DZjF62UD_FFaZzPk',
+  },
 ];
 
 export const INITIAL_TRACKS: Track[] = CATALOG;

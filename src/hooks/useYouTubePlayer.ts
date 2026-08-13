@@ -59,10 +59,12 @@ export function useYouTubePlayer() {
   const historyRef = useRef<Track[]>([]);
   const pendingPlayRef = useRef(false);
   const nextRef = useRef<() => void>(() => {});
+  const playlistRef = useRef(false);
 
   const [tracks] = useState<Track[]>(CATALOG);
   const [queue, setQueue] = useState<Track[]>(CATALOG);
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
+  const [liveVideo, setLiveVideo] = useState<{ title?: string; author?: string } | null>(null);
 
   const [playing, setPlaying] = useState(false);
   const [volume, setVolumeState] = useState(70);
@@ -79,6 +81,20 @@ export function useYouTubePlayer() {
     if (currentTrackIndex < 0 || currentTrackIndex >= queue.length) return null;
     return queue[currentTrackIndex];
   }, [queue, currentTrackIndex]);
+
+  // Display track: when a playlist is playing, surface the live video's title/artist.
+  const displayTrack = useMemo<Track | null>(() => {
+    if (!currentTrack) return null;
+    if (currentTrack.playlistId && liveVideo?.title) {
+      return {
+        ...currentTrack,
+        title: liveVideo.title,
+        artist: liveVideo.author ?? currentTrack.artist,
+        youtubeId: undefined,
+      };
+    }
+    return currentTrack;
+  }, [currentTrack, liveVideo]);
 
   // Mutable snapshot of the latest state so stable event listeners and
   // callbacks never read stale closures.
@@ -134,7 +150,13 @@ export function useYouTubePlayer() {
 
       const current = stateRef.current.queue[stateRef.current.currentTrackIndex] ?? null;
       if (current) {
-        player.loadVideoById(current.youtubeId);
+        if (current.playlistId) {
+          playlistRef.current = true;
+          player.loadPlaylist({ list: current.playlistId, listType: 'playlist' });
+        } else if (current.youtubeId) {
+          playlistRef.current = false;
+          player.loadVideoById(current.youtubeId);
+        }
         if (stateRef.current.playing || pendingPlayRef.current) {
           pendingPlayRef.current = false;
           player.playVideo();
@@ -161,7 +183,12 @@ export function useYouTubePlayer() {
           break;
         case YT.PlayerState.ENDED:
           setPlaying(false);
-          nextRef.current();
+          if (playlistRef.current) {
+            // Whole playlist finished: restart unless repeat is 'off'.
+            if (stateRef.current.repeat !== 'off') playerRef.current?.playVideo();
+          } else {
+            nextRef.current();
+          }
           break;
         case YT.PlayerState.UNSTARTED:
         case YT.PlayerState.CUED:
@@ -254,7 +281,17 @@ export function useYouTubePlayer() {
     setError(null);
     setProgress(0);
     setDuration(0);
-    player.loadVideoById(currentTrack.youtubeId);
+    setLiveVideo(null);
+    if (currentTrack.playlistId) {
+      playlistRef.current = true;
+      player.loadPlaylist({ list: currentTrack.playlistId, listType: 'playlist' });
+    } else if (currentTrack.youtubeId) {
+      playlistRef.current = false;
+      player.loadVideoById(currentTrack.youtubeId);
+    } else {
+      playlistRef.current = false;
+      return;
+    }
     const shouldPlay = stateRef.current.playing || pendingPlayRef.current;
     pendingPlayRef.current = false;
     if (shouldPlay) player.playVideo();
@@ -270,6 +307,10 @@ export function useYouTubePlayer() {
         setProgress(player.getCurrentTime());
         const dur = player.getDuration();
         if (Number.isFinite(dur) && dur > 0) setDuration(dur);
+        if (playlistRef.current) {
+          const data = player.getVideoData();
+          if (data?.title) setLiveVideo({ title: data.title, author: data.author });
+        }
       } catch {
         // ignore transient player errors during polling
       }
@@ -321,6 +362,15 @@ export function useYouTubePlayer() {
       return;
     }
 
+    if (playlistRef.current) {
+      // The YouTube player owns the playlist queue — just step within it.
+      if (current) historyRef.current.push(current);
+      playerRef.current?.nextVideo();
+      setProgress(0);
+      setError(null);
+      return;
+    }
+
     if (ra) {
       const candidates = tracks.filter((t) => t.id !== current?.id);
       const pick = candidates[Math.floor(Math.random() * candidates.length)] ?? tracks[0];
@@ -359,6 +409,13 @@ export function useYouTubePlayer() {
     // Restart the current song if we are more than 3s in.
     if (player && readyRef.current && p > 3) {
       player.seekTo(0, true);
+      setProgress(0);
+      return;
+    }
+
+    if (playlistRef.current) {
+      // The YouTube player owns the playlist queue — step back within it.
+      player?.previousVideo();
       setProgress(0);
       return;
     }
@@ -510,7 +567,7 @@ export function useYouTubePlayer() {
   return {
     state,
     tracks,
-    currentTrack,
+    currentTrack: displayTrack,
     play,
     pause,
     togglePlay,

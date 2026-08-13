@@ -57,6 +57,18 @@ declare namespace YT {
     constructor(elementId: string | HTMLElement, options?: PlayerOptions);
     loadVideoById(videoId: string, startSeconds?: number, endSeconds?: number): void;
     cueVideoById(videoId: string, startSeconds?: number, endSeconds?: number): void;
+    loadPlaylist(
+      playlist: string | string[] | { list: string; listType?: string; index?: number },
+      index?: number,
+      startSeconds?: number,
+    ): void;
+    cuePlaylist(
+      playlist: string | string[] | { list: string; listType?: string; index?: number },
+      index?: number,
+      startSeconds?: number,
+    ): void;
+    nextVideo(): void;
+    previousVideo(): void;
     playVideo(): void;
     pauseVideo(): void;
     stopVideo(): void;
@@ -64,6 +76,8 @@ declare namespace YT {
     getCurrentTime(): number;
     getDuration(): number;
     getPlayerState(): number;
+    getPlaylist(): string[];
+    getVideoData(): { title?: string; author?: string; video_id?: string };
     getVolume(): number;
     setVolume(volume: number): void;
     mute(): void;
