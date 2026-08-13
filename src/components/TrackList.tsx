@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import type { Language, Track } from '../types';
+import type { Category, Language, Track } from '../types';
 import CassetteArt from './CassetteArt';
 
 type LanguageFilter = 'ALL' | Language;
+type CategoryFilter = 'ALL' | Category;
 
 interface TrackListProps {
   tracks: Track[];
@@ -11,23 +12,41 @@ interface TrackListProps {
   onSelectTrack: (track: Track) => void;
 }
 
-const FILTERS: LanguageFilter[] = ['ALL', 'Punjabi', 'Haryanvi'];
+const LANGUAGE_FILTERS: LanguageFilter[] = ['ALL', 'Punjabi', 'Haryanvi'];
+const CATEGORY_FILTERS: CategoryFilter[] = [
+  'ALL',
+  'Punjabi Classics',
+  'Punjabi Folk',
+  'Punjabi Bhangra',
+  'Punjabi Love',
+  'Punjabi Party',
+  'Punjabi Hip-Hop',
+  'Haryanvi Classics',
+  'Haryanvi Folk',
+  'Haryanvi Dance',
+  'Haryanvi Party',
+  'Haryanvi Desi',
+];
 
 export default function TrackList({ tracks, currentTrackId, playing, onSelectTrack }: TrackListProps) {
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<LanguageFilter>('ALL');
+  const [languageFilter, setLanguageFilter] = useState<LanguageFilter>('ALL');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('ALL');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return tracks.filter((track) => {
-      if (filter !== 'ALL' && track.language !== filter) return false;
+      if (languageFilter !== 'ALL' && track.language !== languageFilter) return false;
+      if (categoryFilter !== 'ALL' && track.category !== categoryFilter) return false;
       if (!q) return true;
       return (
         track.title.toLowerCase().includes(q) ||
-        track.artist.toLowerCase().includes(q)
+        track.artist.toLowerCase().includes(q) ||
+        track.category.toLowerCase().includes(q) ||
+        track.language.toLowerCase().includes(q)
       );
     });
-  }, [tracks, query, filter]);
+  }, [tracks, query, languageFilter, categoryFilter]);
 
   return (
     <div className="flex h-full flex-col">
@@ -37,23 +56,39 @@ export default function TrackList({ tracks, currentTrackId, playing, onSelectTra
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search songs, artists..."
+          placeholder="Search songs, artists, categories..."
           className="w-full rounded-md border border-ut-border bg-black/50 px-3 py-2 text-sm text-ut-text placeholder:text-ut-text-muted/60 focus:border-ut-gold/60 focus:outline-none"
-          aria-label="Search songs and artists"
+          aria-label="Search songs, artists, and categories"
         />
         <div className="mt-2 flex gap-1.5">
-          {FILTERS.map((f) => (
+          {LANGUAGE_FILTERS.map((f) => (
             <button
               key={f}
               type="button"
-              onClick={() => setFilter(f)}
+              onClick={() => setLanguageFilter(f)}
               className={`rounded-full border px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] transition-all ${
-                filter === f
+                languageFilter === f
                   ? 'border-ut-gold/70 bg-ut-gold/15 text-ut-gold shadow-[0_0_12px_rgba(232,164,74,0.2)]'
                   : 'border-ut-border bg-black/40 text-ut-text-muted hover:text-ut-text'
               }`}
             >
               {f}
+            </button>
+          ))}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {CATEGORY_FILTERS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setCategoryFilter(c)}
+              className={`rounded-full border px-2.5 py-1 text-[0.58rem] font-semibold uppercase tracking-[0.14em] transition-all ${
+                categoryFilter === c
+                  ? 'border-ut-accent/70 bg-ut-accent/15 text-ut-accent shadow-[0_0_12px_rgba(255,107,43,0.2)]'
+                  : 'border-ut-border bg-black/40 text-ut-text-muted hover:text-ut-text'
+              }`}
+            >
+              {c}
             </button>
           ))}
         </div>
@@ -113,11 +148,6 @@ export default function TrackList({ tracks, currentTrackId, playing, onSelectTra
                       {track.artist}
                     </p>
                     <div className="mt-1 flex items-center gap-1.5">
-                      {track.isDemo && (
-                        <span className="rounded border border-ut-danger/50 bg-ut-danger/10 px-1 py-px text-[0.52rem] font-bold uppercase tracking-[0.14em] text-[#ff8d86]">
-                          Demo
-                        </span>
-                      )}
                       <span
                         className={`rounded border px-1 py-px text-[0.52rem] uppercase tracking-[0.14em] ${
                           track.language === 'Punjabi'

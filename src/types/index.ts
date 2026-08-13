@@ -19,11 +19,10 @@ export interface Track {
   artist: string;
   language: Language;
   category: Category;
-  year: string;
+  year?: string;
   artwork?: string;
-  audioUrl: string;
-  /** True for the original synthetic demo tracks shipped with the repo. */
-  isDemo?: boolean;
+  /** Official YouTube video ID played via the IFrame Player API. */
+  youtubeId: string;
 }
 
 export type RepeatMode = 'off' | 'all' | 'one';

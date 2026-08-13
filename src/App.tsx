@@ -1,15 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Header from './components/Header';
 import Boombox from './components/Boombox';
 import TrackList from './components/TrackList';
-import { useAudioPlayer } from './hooks/useAudioPlayer';
-import { PLAYLIST_LINKS } from './data/tracks';
+import { useYouTubePlayer } from './hooks/useYouTubePlayer';
 
 function App() {
   const [tracksOpen, setTracksOpen] = useState(false);
   const [started, setStarted] = useState(false);
-  const [everPlayed, setEverPlayed] = useState(false);
 
   const {
     state,
@@ -25,18 +23,14 @@ function App() {
     toggleRepeat,
     toggleRadio,
     selectTrack,
-  } = useAudioPlayer();
-
-  useEffect(() => {
-    if (state.playing) setEverPlayed(true);
-  }, [state.playing]);
+  } = useYouTubePlayer();
 
   const handleStart = () => {
     setStarted(true);
     void togglePlay();
   };
 
-  const showNoAudioNotice = started && state.error && !everPlayed;
+  const showNoAudioNotice = started && !!state.error;
 
   return (
     <div className="theka-stage relative min-h-dvh">
@@ -77,7 +71,7 @@ function App() {
               aria-pressed={state.radioMode}
             >
               <span className={`${state.radioMode ? 'radio-pulse' : 'h-2 w-2 rounded-full bg-zinc-600'}`} />
-              DESI&nbsp;RADIO
+              PANCHAYAT&nbsp;RADIO
             </button>
 
             <button
@@ -100,9 +94,9 @@ function App() {
 
       {showNoAudioNotice && (
         <div className="fixed bottom-3 left-1/2 z-40 w-[min(92vw,640px)] -translate-x-1/2 rounded-lg border border-ut-danger/50 bg-black/85 px-4 py-3 text-center text-xs uppercase tracking-[0.14em] text-ut-text backdrop-blur-md">
-          <span className="text-ut-danger">No playable audio files are currently present.</span>{' '}
-          Add tracks to <span className="text-ut-gold">public/audio/punjabi/</span> and{' '}
-          <span className="text-ut-gold">public/audio/haryanvi/</span>
+          <span className="text-ut-danger">Could not start playback.</span>{' '}
+          Check that the YouTube videos in{' '}
+          <span className="text-ut-gold">src/data/tracks.ts</span> are available and embeddable.
         </div>
       )}
 
@@ -160,25 +154,10 @@ function App() {
               </button>
 
               <p className="pt-1 text-[0.58rem] uppercase leading-relaxed tracking-[0.16em] text-ut-text-muted/60">
-                All tracks are original synthetic demo audio — no real songs or
-                artists. Replace with licensed music in{' '}
-                <span className="text-ut-gold">public/audio/</span>.
+                Playback streams through the official YouTube IFrame Player API.
+                Add or edit videos in{' '}
+                <span className="text-ut-gold">src/data/tracks.ts</span>.
               </p>
-
-              <p className="pt-1 text-[0.6rem] uppercase tracking-[0.2em] text-ut-text-muted/70">
-                REFERENCE PLAYLISTS
-              </p>
-              {PLAYLIST_LINKS.map((source) => (
-                <a
-                  key={source.id}
-                  href={source.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block rounded border border-ut-border bg-black/25 px-2 py-1 text-xs uppercase tracking-[0.14em] text-ut-text transition-colors hover:border-ut-gold/60 hover:text-ut-gold"
-                >
-                  {source.label}
-                </a>
-              ))}
             </div>
           </motion.aside>
         )}

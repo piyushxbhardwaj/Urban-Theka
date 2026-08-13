@@ -21,11 +21,43 @@ function shuffledQueue(tracks: Track[], first?: Track | null): Track[] {
   return head ? [head, ...fisherYatesShuffle(rest)] : fisherYatesShuffle(rest);
 }
 
-export function useAudioPlayer() {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+/** True for the YouTube player error codes that mean "this video can't play here". */
+function isUnplayableError(code: number): boolean {
+  return code === 100 || code === 101 || code === 150;
+}
+
+/** Idempotent loader for the official YouTube IFrame Player API script. */
+let apiPromise: Promise<void> | null = null;
+
+function loadYouTubeIframeApi(): Promise<void> {
+  if (apiPromise) return apiPromise;
+  apiPromise = new Promise<void>((resolve) => {
+    const existing = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      existing?.();
+      resolve();
+    };
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.async = true;
+    document.head.appendChild(tag);
+  });
+  return apiPromise;
+}
+
+/**
+ * Custom YouTube player hook.
+ *
+ * Plays the official YouTube IFrame Player API through a hidden player and
+ * exposes the same API surface as the previous HTML5-audio hook so the rest
+ * of the app (Boombox, controls, keyboard shortcuts) keeps working unchanged.
+ */
+export function useYouTubePlayer() {
+  const playerRef = useRef<YT.Player | null>(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const readyRef = useRef(false);
   const historyRef = useRef<Track[]>([]);
   const pendingPlayRef = useRef(false);
-  const loadedUrlRef = useRef<string | null>(null);
   const nextRef = useRef<() => void>(() => {});
 
   const [tracks] = useState<Track[]>(CATALOG);
@@ -50,7 +82,7 @@ export function useAudioPlayer() {
 
   // Mutable snapshot of the latest state so stable event listeners and
   // callbacks never read stale closures.
-  const stateRef = useRef({ queue, currentTrackIndex, repeat, shuffle, radioMode, playing, progress });
+  const stateRef = useRef({ queue, currentTrackIndex, repeat, shuffle, radioMode, playing, progress, duration, volume, isMuted });
   useEffect(() => {
     stateRef.current = {
       queue,
@@ -60,143 +92,213 @@ export function useAudioPlayer() {
       radioMode,
       playing,
       progress,
+      duration,
+      volume,
+      isMuted,
     };
-  }, [queue, currentTrackIndex, repeat, shuffle, radioMode, playing, progress]);
+  }, [queue, currentTrackIndex, repeat, shuffle, radioMode, playing, progress, duration, volume, isMuted]);
 
-  // Keep the audio "ended" listener pointing at the latest `next` impl.
+  // Keep the "ended" handler pointing at the latest `next` impl.
   useEffect(() => {
     nextRef.current = next;
   });
 
-  const loadTrack = useCallback(
-    (track: Track) => {
-      if (!track) return;
-      const { queue: currentQueue } = stateRef.current;
-      let index = currentQueue.findIndex((t) => t.id === track.id);
-      if (index === -1) {
-        setQueue(shuffledQueue(tracks, track));
-        index = 0;
-      }
-      setCurrentTrackIndex(index);
-      setProgress(0);
-      setDuration(0);
-      setError(null);
-      setLoading(true);
-    },
-    [tracks],
-  );
-
-  // Audio element lifecycle
+  // Create the hidden YouTube player host once.
   useEffect(() => {
-    const audio = new Audio();
-    audio.preload = 'auto';
-    audioRef.current = audio;
+    const host = document.createElement('div');
+    host.id = 'panchayat-youtube-host';
+    host.setAttribute('aria-hidden', 'true');
+    Object.assign(host.style, {
+      position: 'fixed',
+      left: '-9999px',
+      top: '0',
+      width: '1px',
+      height: '1px',
+      opacity: '0',
+      pointerEvents: 'none',
+      overflow: 'hidden',
+    });
+    document.body.appendChild(host);
+    hostRef.current = host;
 
-    const onPlay = () => {
-      setPlaying(true);
-      setLoading(false);
-      setError(null);
+    let cancelled = false;
+
+    const onPlayerReady = () => {
+      if (cancelled) return;
+      const player = playerRef.current;
+      if (!player) return;
+      readyRef.current = true;
+      player.setVolume(stateRef.current.volume);
+      if (stateRef.current.isMuted) player.mute();
+      else player.unMute();
+
+      const current = stateRef.current.queue[stateRef.current.currentTrackIndex] ?? null;
+      if (current) {
+        player.loadVideoById(current.youtubeId);
+        if (stateRef.current.playing || pendingPlayRef.current) {
+          pendingPlayRef.current = false;
+          player.playVideo();
+        }
+      }
     };
-    const onPause = () => setPlaying(false);
-    const onWaiting = () => setLoading(true);
-    const onCanPlay = () => setLoading(false);
-    const onPlaying = () => {
-      setPlaying(true);
-      setLoading(false);
+
+    const onStateChange = (event: { data: number }) => {
+      if (cancelled) return;
+      const player = playerRef.current;
+      switch (event.data) {
+        case YT.PlayerState.PLAYING:
+          setPlaying(true);
+          setLoading(false);
+          setError(null);
+          if (player) setDuration(player.getDuration() || 0);
+          break;
+        case YT.PlayerState.PAUSED:
+          setPlaying(false);
+          setLoading(false);
+          break;
+        case YT.PlayerState.BUFFERING:
+          setLoading(true);
+          break;
+        case YT.PlayerState.ENDED:
+          setPlaying(false);
+          nextRef.current();
+          break;
+        case YT.PlayerState.UNSTARTED:
+        case YT.PlayerState.CUED:
+          setLoading(false);
+          break;
+        default:
+          break;
+      }
     };
-    const onTimeUpdate = () => setProgress(audio.currentTime);
-    const onLoadedMetadata = () => setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
-    const onEnded = () => nextRef.current();
-    const onError = () => {
-      if (!audio.src) return;
-      setError('Track unavailable');
+
+    const onError = (event: { data: number }) => {
+      if (cancelled) return;
+      setLoading(false);
       setPlaying(false);
-      setLoading(false);
+      if (isUnplayableError(event.data)) {
+        setError('Video unavailable. Skipping to next track.');
+        // Give the message a moment to be seen, then auto-advance.
+        window.setTimeout(() => nextRef.current(), 1200);
+      } else {
+        setError('Playback failed. Tap play to retry.');
+      }
     };
 
-    audio.addEventListener('play', onPlay);
-    audio.addEventListener('pause', onPause);
-    audio.addEventListener('waiting', onWaiting);
-    audio.addEventListener('canplay', onCanPlay);
-    audio.addEventListener('playing', onPlaying);
-    audio.addEventListener('timeupdate', onTimeUpdate);
-    audio.addEventListener('loadedmetadata', onLoadedMetadata);
-    audio.addEventListener('ended', onEnded);
-    audio.addEventListener('error', onError);
+    const init = () => {
+      if (cancelled) return;
+      const player = new YT.Player(host, {
+        width: '1',
+        height: '1',
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          iv_load_policy: 3,
+          loop: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          rel: 0,
+        },
+        events: {
+          onReady: onPlayerReady,
+          onStateChange,
+          onError,
+        },
+      });
+      playerRef.current = player;
+    };
+
+    loadYouTubeIframeApi()
+      .then(init)
+      .catch(() => {
+        if (!cancelled) setError('Could not load the YouTube player.');
+      });
 
     return () => {
-      audio.removeEventListener('play', onPlay);
-      audio.removeEventListener('pause', onPause);
-      audio.removeEventListener('waiting', onWaiting);
-      audio.removeEventListener('canplay', onCanPlay);
-      audio.removeEventListener('playing', onPlaying);
-      audio.removeEventListener('timeupdate', onTimeUpdate);
-      audio.removeEventListener('loadedmetadata', onLoadedMetadata);
-      audio.removeEventListener('ended', onEnded);
-      audio.removeEventListener('error', onError);
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
-      audioRef.current = null;
-      loadedUrlRef.current = null;
+      cancelled = true;
+      readyRef.current = false;
+      try {
+        playerRef.current?.destroy();
+      } catch {
+        // already destroyed
+      }
+      playerRef.current = null;
+      host.remove();
+      hostRef.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync current track to the audio element.
+  const loadTrack = useCallback((track: Track) => {
+    if (!track) return;
+    const { queue: currentQueue } = stateRef.current;
+    let index = currentQueue.findIndex((t) => t.id === track.id);
+    if (index === -1) {
+      setQueue(shuffledQueue(tracks, track));
+      index = 0;
+    }
+    setCurrentTrackIndex(index);
+    setProgress(0);
+    setDuration(0);
+    setError(null);
+    setLoading(true);
+  }, [tracks]);
+
+  // Drive the YouTube player whenever the current track changes.
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio || !currentTrack) return;
-    if (loadedUrlRef.current === currentTrack.audioUrl) return;
-    loadedUrlRef.current = currentTrack.audioUrl;
+    const player = playerRef.current;
+    if (!player || !readyRef.current || !currentTrack) return;
     setLoading(true);
     setError(null);
     setProgress(0);
-    audio.src = currentTrack.audioUrl;
-    audio.load();
-
+    setDuration(0);
+    player.loadVideoById(currentTrack.youtubeId);
     const shouldPlay = stateRef.current.playing || pendingPlayRef.current;
-    if (shouldPlay) {
-      pendingPlayRef.current = false;
-      audio
-        .play()
-        .then(() => setError(null))
-        .catch((err: unknown) => {
-          setPlaying(false);
-          if (err instanceof DOMException && err.name === 'NotSupportedError') {
-            setError('Track unavailable');
-          } else {
-            setError('Playback failed. Tap play to retry.');
-          }
-        });
-    }
+    pendingPlayRef.current = false;
+    if (shouldPlay) player.playVideo();
   }, [currentTrack]);
 
-  // Sync volume + mute.
+  // Poll time progress + duration from the player while playing.
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.volume = volume / 100;
-    audio.muted = isMuted;
+    const id = window.setInterval(() => {
+      const player = playerRef.current;
+      const { playing: isPlaying } = stateRef.current;
+      if (!player || !isPlaying) return;
+      try {
+        setProgress(player.getCurrentTime());
+        const dur = player.getDuration();
+        if (Number.isFinite(dur) && dur > 0) setDuration(dur);
+      } catch {
+        // ignore transient player errors during polling
+      }
+    }, 500);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Sync volume + mute to the player.
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player || !readyRef.current) return;
+    player.setVolume(volume);
+    if (isMuted) player.mute();
+    else player.unMute();
   }, [volume, isMuted]);
 
   const play = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio
-      .play()
-      .then(() => setError(null))
-      .catch((err: unknown) => {
-        setPlaying(false);
-        if (err instanceof DOMException && err.name === 'NotSupportedError') {
-          setError('Track unavailable');
-        } else {
-          setError('Playback failed. Tap play to retry.');
-        }
-      });
+    const player = playerRef.current;
+    if (!player || !readyRef.current) {
+      pendingPlayRef.current = true;
+      return;
+    }
+    player.playVideo();
+    setError(null);
   }, []);
 
   const pause = useCallback(() => {
-    audioRef.current?.pause();
+    pendingPlayRef.current = false;
+    playerRef.current?.pauseVideo();
   }, []);
 
   const togglePlay = useCallback(() => {
@@ -210,10 +312,10 @@ export function useAudioPlayer() {
     const current = q[i] ?? null;
 
     if (r === 'one' && current) {
-      const audio = audioRef.current;
-      if (audio) {
-        audio.currentTime = 0;
-        void audio.play().catch(() => setPlaying(false));
+      const player = playerRef.current;
+      if (player && readyRef.current) {
+        player.seekTo(0, true);
+        player.playVideo();
       }
       setProgress(0);
       return;
@@ -252,11 +354,11 @@ export function useAudioPlayer() {
   const previous = useCallback(() => {
     const { queue: q, currentTrackIndex: i, progress: p } = stateRef.current;
     if (q.length === 0) return;
-    const audio = audioRef.current;
+    const player = playerRef.current;
 
     // Restart the current song if we are more than 3s in.
-    if (audio && p > 3) {
-      audio.currentTime = 0;
+    if (player && readyRef.current && p > 3) {
+      player.seekTo(0, true);
       setProgress(0);
       return;
     }
@@ -280,9 +382,9 @@ export function useAudioPlayer() {
   }, [loadTrack]);
 
   const seek = useCallback((seconds: number) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.currentTime = seconds;
+    const player = playerRef.current;
+    if (!player || !readyRef.current) return;
+    player.seekTo(seconds, true);
     setProgress(seconds);
   }, []);
 
@@ -349,7 +451,7 @@ export function useAudioPlayer() {
           togglePlay();
           break;
         case 'ArrowRight':
-          seek(Math.min(stateRef.current.progress + 5, duration));
+          seek(Math.min(stateRef.current.progress + 5, stateRef.current.duration));
           break;
         case 'ArrowLeft':
           seek(Math.max(0, stateRef.current.progress - 5));
@@ -380,11 +482,13 @@ export function useAudioPlayer() {
         case 'KeyD':
           toggleRadio();
           break;
+        default:
+          break;
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePlay, seek, duration, volume, setVolume, toggleMute, next, previous, toggleShuffle, toggleRepeat, toggleRadio]);
+  }, [togglePlay, seek, volume, setVolume, toggleMute, next, previous, toggleShuffle, toggleRepeat, toggleRadio]);
 
   const state: PlayerState = useMemo(
     () => ({
