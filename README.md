@@ -13,12 +13,16 @@ downloading).
 4. Flip on **PANCHAYAT RADIO** for a mixed Punjabi/Haryanvi stream with no immediate repeats.
 5. Browse the **Track Library** drawer — filter by language / category or search.
 
-## Adding the playlist
+## Adding tracks
 
-Tracks come from the `PANCHAYAT_PLAYLIST_ID` configured in `src/data/tracks.ts`.
-Drop in the public YouTube playlist ID that holds the Punjabi/Haryanvi videos,
-then run `npm run dev`. Each catalog entry in `src/data/tracks.ts` maps a title,
-artist, language, category, and year to its `youtubeId` in that playlist.
+The catalog lives in `src/data/tracks.ts`. Each entry maps a title, artist,
+language, category, year, and an official **YouTube video ID** (`youtubeId`).
+To add a song, copy its `youtubeId` from the video URL (e.g.
+`https://youtu.be/XFxoPV0clSA` -> `XFxoPV0clSA`) and append an entry. Videos
+must exist and allow embedding for playback to work.
+
+An optional `PANCHAYAT_PLAYLIST_ID` is reserved in the same file for a future
+playlist-driven mode; leave it empty to use `CATALOG` directly.
 
 ## Where to add the retro background photo
 
