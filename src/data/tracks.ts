@@ -20,6 +20,15 @@ export const CATALOG: Track[] = [
     year: '2024',
     youtubeId: 'XFxoPV0clSA',
   },
+  {
+    id: 'hy-mashup-02',
+    title: 'Haryanvi X Punjabi Nonstop Mashup',
+    artist: 'Various Artists',
+    language: 'Haryanvi',
+    category: 'Haryanvi Dance',
+    year: '2025',
+    youtubeId: 'Sgz4GtqOPmo',
+  },
 ];
 
 export const INITIAL_TRACKS: Track[] = CATALOG;
