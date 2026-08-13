@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import type { PlayerState, Track } from '../types';
 import TrackInfo from './TrackInfo';
@@ -15,6 +14,8 @@ interface BoomboxProps {
   onSeek: (seconds: number) => void;
   onVolumeChange: (vol: number) => void;
   onToggleMute: () => void;
+  onToggleShuffle: () => void;
+  onToggleRepeat: () => void;
 }
 
 export default function Boombox({
@@ -26,7 +27,11 @@ export default function Boombox({
   onSeek,
   onVolumeChange,
   onToggleMute,
+  onToggleShuffle,
+  onToggleRepeat,
 }: BoomboxProps) {
+  const reelsSpinning = state.playing && !state.error;
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 60, scale: 0.92 }}
@@ -38,29 +43,49 @@ export default function Boombox({
         <div className="pointer-events-none absolute -inset-1 rounded-[2rem] bg-[radial-gradient(circle_at_50%_0%,rgba(255,107,43,0.2),transparent_55%)]" />
 
         <div className="relative z-10 mb-4 flex items-center justify-between gap-2 rounded-xl border border-ut-border bg-black/35 px-3 py-2">
-          <p className="font-display text-lg leading-none tracking-[0.18em] text-ut-accent sm:text-xl">
+          <p className="font-display text-lg leading-none tracking-[0.18em] text-ut-gold sm:text-xl">
             URBAN THEKA
           </p>
           <div className="flex items-center gap-1.5 text-[0.62rem] uppercase tracking-[0.2em] text-ut-text-muted sm:text-[0.65rem]">
-            <span className="rounded border border-ut-border px-1.5 py-0.5">OPEN 24/7</span>
-            <span className="rounded border border-ut-border px-1.5 py-0.5">DESI RADIO</span>
+            {state.radioMode ? (
+              <span className="flex items-center gap-1.5 rounded border border-ut-danger/60 bg-ut-danger/15 px-1.5 py-0.5 text-[#ff9a86]">
+                <span className="radio-pulse" />
+                DESI RADIO LIVE
+              </span>
+            ) : (
+              <span className="rounded border border-ut-border px-1.5 py-0.5">DESI RADIO</span>
+            )}
+            <span className="hidden rounded border border-ut-border px-1.5 py-0.5 sm:inline">OPEN 24/7</span>
           </div>
         </div>
 
         <div className="relative z-10 grid grid-cols-1 gap-3 lg:grid-cols-[1fr_1.5fr_1fr] lg:gap-5">
           <Speaker side="left" playing={state.playing} />
 
-          <div className="rounded-2xl border border-ut-border bg-gradient-to-b from-[#11111b] to-[#090910] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:p-4">
+          <div className="rounded-2xl border border-ut-border bg-gradient-to-b from-[#241c12] to-[#0f0c08] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:p-4">
             <div className="mb-3 rounded-xl border border-ut-border bg-black/50 p-3">
               <div className="mb-2 flex items-center justify-between text-[0.6rem] uppercase tracking-[0.24em] text-ut-text-muted">
-                <span>{state.playing ? 'LIVE FROM THE THEKA' : 'RADIO STANDBY'}</span>
-                <span className={`led-dot ${state.playing ? 'bg-ut-accent shadow-[0_0_8px_rgba(255,107,43,0.8)]' : 'bg-zinc-700'}`} />
+                <span>
+                  {state.error
+                    ? 'TRACK UNAVAILABLE'
+                    : state.loading
+                      ? 'TUNING IN…'
+                      : state.playing
+                        ? 'LIVE FROM THE THEKA'
+                        : 'RADIO STANDBY'}
+                </span>
+                <span
+                  className={`led-dot ${
+                    state.error
+                      ? 'bg-ut-danger shadow-[0_0_8px_rgba(230,57,70,0.9)]'
+                      : state.playing
+                        ? 'bg-ut-accent shadow-[0_0_8px_rgba(255,107,43,0.8)]'
+                        : 'bg-zinc-700'
+                  }`}
+                />
               </div>
 
-              <TrackInfo
-                state={state}
-                currentTrack={currentTrack}
-              />
+              <TrackInfo state={state} currentTrack={currentTrack} />
             </div>
 
             <div className="mb-3 rounded-xl border border-ut-border bg-black/40 px-3 py-2 sm:px-4">
@@ -71,12 +96,14 @@ export default function Boombox({
               />
             </div>
 
-            <div className="mb-3 grid grid-cols-[1fr_auto] items-center gap-2 rounded-xl border border-ut-border bg-black/40 px-3 py-2 sm:px-4">
+            <div className="mb-3 grid grid-cols-1 items-center gap-2 rounded-xl border border-ut-border bg-black/40 px-3 py-2 sm:grid-cols-[1fr_auto] sm:px-4">
               <PlayerControls
                 state={state}
                 onTogglePlay={onTogglePlay}
                 onNext={onNext}
                 onPrev={onPrev}
+                onToggleShuffle={onToggleShuffle}
+                onToggleRepeat={onToggleRepeat}
               />
               <VolumeControl
                 volume={state.volume}
@@ -86,13 +113,7 @@ export default function Boombox({
               />
             </div>
 
-            <div className="mt-3 flex items-end justify-between">
-              <EqLeds active={state.playing} />
-              <div className="flex gap-2">
-                <Knob label="Bass" angle={-55} />
-                <Knob label="Tone" angle={28} />
-              </div>
-            </div>
+            <CassetteDeck spinning={reelsSpinning} active={state.playing} />
           </div>
 
           <Speaker side="right" playing={state.playing} />
@@ -103,7 +124,7 @@ export default function Boombox({
             <button
               key={label}
               type="button"
-              className="rounded-md border border-ut-border bg-gradient-to-b from-[#222233] to-[#131321] px-1 py-2 text-[0.58rem] uppercase tracking-[0.14em] text-ut-text-muted shadow-[0_2px_0_rgba(0,0,0,0.75)] transition-transform hover:-translate-y-[1px] hover:text-ut-text sm:text-[0.64rem]"
+              className="rounded-md border border-ut-border bg-gradient-to-b from-[#33291c] to-[#1c150e] px-1 py-2 text-[0.58rem] uppercase tracking-[0.14em] text-ut-text-muted shadow-[0_2px_0_rgba(0,0,0,0.75)] transition-transform hover:-translate-y-[1px] hover:text-ut-text sm:text-[0.64rem]"
               style={{ animationDelay: `${i * 80}ms` }}
             >
               {label}
@@ -120,9 +141,36 @@ export default function Boombox({
   );
 }
 
+function CassetteDeck({ spinning, active }: { spinning: boolean; active: boolean }) {
+  return (
+    <div className="cassette-deck relative mt-3 rounded-xl border border-ut-border px-3 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className={`reel ${spinning ? 'spinning' : ''}`} />
+          <div className={`reel ${spinning ? 'spinning' : ''}`} />
+        </div>
+
+        <div className="flex items-center gap-2 text-[0.55rem] uppercase tracking-[0.2em] text-ut-text-muted">
+          <span className="flex items-center gap-1.5">
+            <span className={`eq-led ${active && !spinning ? '' : ''} ${active ? 'animate' : ''}`} style={{ height: '12px' }} />
+            <span className={`eq-led ${active ? 'animate' : ''}`} style={{ height: '18px', animationDelay: '0.1s' }} />
+            <span className={`eq-led ${active ? 'animate' : ''}`} style={{ height: '14px', animationDelay: '0.2s' }} />
+          </span>
+          <span>{spinning ? 'PLAYING' : 'STOP'}</span>
+        </div>
+      </div>
+      <div className="mt-2 flex items-center justify-between text-[0.5rem] uppercase tracking-[0.22em] text-ut-text-muted/60">
+        <span>TYPE&nbsp;II&nbsp;90MIN</span>
+        <span className="text-ut-gold/70">THEKA&nbsp;RADIO&nbsp;CO.</span>
+        <span>NORMAL&nbsp;BIAS</span>
+      </div>
+    </div>
+  );
+}
+
 function Speaker({ side, playing }: { side: 'left' | 'right'; playing: boolean }) {
   return (
-    <div className="relative rounded-2xl border border-ut-border bg-gradient-to-b from-[#171723] to-[#0d0d14] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] sm:p-4">
+    <div className="relative rounded-2xl border border-ut-border bg-gradient-to-b from-[#241c12] to-[#100c08] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] sm:p-4">
       <p className="mb-2 font-display text-sm uppercase tracking-[0.2em] text-ut-text-muted sm:text-base">
         {side === 'left' ? 'THEKA FM' : 'DESI LOUD'}
       </p>
@@ -130,7 +178,7 @@ function Speaker({ side, playing }: { side: 'left' | 'right'; playing: boolean }
       <div className="relative mx-auto aspect-square w-full max-w-[240px] rounded-full border border-ut-border bg-black/50 p-3 sm:p-4">
         <div className="speaker-grill relative h-full w-full rounded-full border border-ut-border/90 p-4">
           <div
-            className={`speaker-cone h-full w-full rounded-full border border-[#2f2f43] bg-[radial-gradient(circle_at_50%_32%,#39394d_0%,#191926_45%,#0d0d15_78%)] ${
+            className={`speaker-cone h-full w-full rounded-full border border-[#3a2f22] bg-[radial-gradient(circle_at_50%_32%,#4a3d2a_0%,#241c12_45%,#120e08_78%)] ${
               playing ? 'playing' : ''
             }`}
           >
@@ -144,38 +192,6 @@ function Speaker({ side, playing }: { side: 'left' | 'right'; playing: boolean }
         <span className={`led-dot ${playing ? 'bg-ut-accent shadow-[0_0_8px_rgba(255,107,43,0.8)]' : 'bg-zinc-700'}`} />
         <span>Loud</span>
       </div>
-    </div>
-  );
-}
-
-function EqLeds({ active }: { active: boolean }) {
-  return (
-    <div className="flex items-end gap-1 rounded-lg border border-ut-border bg-black/50 px-2 py-1">
-      {[10, 16, 22, 14, 26, 18, 11, 20].map((h, i) => (
-        <span
-          key={`${h}-${i}`}
-          className={`eq-led ${active ? 'animate' : ''}`}
-          style={
-            {
-              height: `${h}px`,
-              animationDelay: `${i * 90}ms`,
-            } as CSSProperties
-          }
-        />
-      ))}
-    </div>
-  );
-}
-
-function Knob({ label, angle }: { label: string; angle: number }) {
-  return (
-    <div className="flex flex-col items-center gap-1">
-      <div className="knob">
-        <span style={{ transform: `translateX(-50%) rotate(${angle}deg)` }} />
-      </div>
-      <span className="text-[0.58rem] uppercase tracking-[0.2em] text-ut-text-muted">
-        {label}
-      </span>
     </div>
   );
 }

@@ -25,6 +25,7 @@ export function useAudioPlayer() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const historyRef = useRef<Track[]>([]);
   const pendingPlayRef = useRef(false);
+  const loadedUrlRef = useRef<string | null>(null);
   const nextRef = useRef<() => void>(() => {});
 
   const [tracks] = useState<Track[]>(CATALOG);
@@ -137,6 +138,7 @@ export function useAudioPlayer() {
       audio.removeAttribute('src');
       audio.load();
       audioRef.current = null;
+      loadedUrlRef.current = null;
     };
   }, []);
 
@@ -144,6 +146,8 @@ export function useAudioPlayer() {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !currentTrack) return;
+    if (loadedUrlRef.current === currentTrack.audioUrl) return;
+    loadedUrlRef.current = currentTrack.audioUrl;
     setLoading(true);
     setError(null);
     setProgress(0);
@@ -161,7 +165,7 @@ export function useAudioPlayer() {
           setError('Playback failed. Tap play to retry.');
         });
     }
-  }, [currentTrack?.id]);
+  }, [currentTrack]);
 
   // Sync volume + mute.
   useEffect(() => {

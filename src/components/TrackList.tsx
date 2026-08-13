@@ -1,115 +1,132 @@
-import type { CSSProperties } from 'react';
-import type { PlayerState, Track } from '../types';
+import { useMemo, useState } from 'react';
+import type { Language, Track } from '../types';
+import CassetteArt from './CassetteArt';
+
+type LanguageFilter = 'ALL' | Language;
 
 interface TrackListProps {
   tracks: Track[];
-  state: PlayerState;
-  onSelectTrack: (index: number) => void | Promise<void>;
+  currentTrackId: string | null;
+  playing: boolean;
+  onSelectTrack: (track: Track) => void;
 }
 
-function formatDuration(ms: number): string {
-  const totalSeconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-}
+const FILTERS: LanguageFilter[] = ['ALL', 'Punjabi', 'Haryanvi'];
 
-export default function TrackList({ tracks, state, onSelectTrack }: TrackListProps) {
+export default function TrackList({ tracks, currentTrackId, playing, onSelectTrack }: TrackListProps) {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<LanguageFilter>('ALL');
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return tracks.filter((track) => {
+      if (filter !== 'ALL' && track.language !== filter) return false;
+      if (!q) return true;
+      return (
+        track.title.toLowerCase().includes(q) ||
+        track.artist.toLowerCase().includes(q)
+      );
+    });
+  }, [tracks, query, filter]);
+
   return (
     <div className="flex h-full flex-col">
+      <div className="border-b border-ut-border px-3 pb-2 pt-1">
+        <input
+          id="search-tracks"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search songs, artists..."
+          className="w-full rounded-md border border-ut-border bg-black/50 px-3 py-2 text-sm text-ut-text placeholder:text-ut-text-muted/60 focus:border-ut-gold/60 focus:outline-none"
+          aria-label="Search songs and artists"
+        />
+        <div className="mt-2 flex gap-1.5">
+          {FILTERS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              className={`rounded-full border px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] transition-all ${
+                filter === f
+                  ? 'border-ut-gold/70 bg-ut-gold/15 text-ut-gold shadow-[0_0_12px_rgba(232,164,74,0.2)]'
+                  : 'border-ut-border bg-black/40 text-ut-text-muted hover:text-ut-text'
+              }`}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <ul className="flex-1 overflow-y-auto px-2 py-2">
-        {tracks.map((track, index) => {
-          const isActive = state.currentTrackIndex === index;
+        {filtered.length === 0 && (
+          <li className="px-3 py-6 text-center text-xs uppercase tracking-[0.2em] text-ut-text-muted">
+            No tracks found
+          </li>
+        )}
+
+        {filtered.map((track) => {
+          const isActive = currentTrackId === track.id;
 
           return (
-            <li key={`${track.id}-${index}`}>
+            <li key={track.id}>
               <button
-                id={`track-${index}`}
+                id={`track-${track.id}`}
                 type="button"
-                onClick={() => {
-                  void onSelectTrack(index);
-                }}
+                onClick={() => onSelectTrack(track)}
                 className={`group mb-1 w-full rounded-lg border px-3 py-2 text-left transition-all duration-200 ${
                   isActive
-                    ? 'border-ut-accent/60 bg-ut-accent/12 shadow-[0_0_20px_rgba(255,107,43,0.15)]'
+                    ? 'border-ut-gold/60 bg-ut-gold/10 shadow-[0_0_20px_rgba(232,164,74,0.12)]'
                     : 'border-transparent bg-black/25 hover:border-ut-border hover:bg-white/3'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <span className="w-6 shrink-0 text-center">
-                    {isActive && state.playing ? (
-                      <span className="flex h-4 items-end justify-center gap-[2px]">
-                        <span
-                          className="eq-bar"
-                          style={{ '--eq-h': '11px', '--eq-speed': '0.45s' } as CSSProperties}
-                        />
-                        <span
-                          className="eq-bar"
-                          style={
-                            {
-                              '--eq-h': '15px',
-                              '--eq-speed': '0.55s',
-                              animationDelay: '0.12s',
-                            } as CSSProperties
-                          }
-                        />
-                        <span
-                          className="eq-bar"
-                          style={
-                            {
-                              '--eq-h': '10px',
-                              '--eq-speed': '0.48s',
-                              animationDelay: '0.2s',
-                            } as CSSProperties
-                          }
-                        />
-                      </span>
+                  <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded shadow-md shadow-black/40">
+                    {track.artwork ? (
+                      <img src={track.artwork} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      <span
-                        className={`text-[0.64rem] font-semibold tracking-[0.16em] ${
-                          isActive
-                            ? 'text-ut-accent'
-                            : 'text-ut-text-muted group-hover:text-ut-text'
-                        }`}
-                      >
-                        {(index + 1).toString().padStart(2, '0')}
-                      </span>
+                      <CassetteArt category={track.category} label={track.title} size="sm" />
                     )}
-                  </span>
-
-                  {track.artwork ? (
-                    <img
-                      src={track.artwork}
-                      alt=""
-                      className="h-10 w-10 shrink-0 rounded object-cover shadow-md shadow-black/40"
-                    />
-                  ) : (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-black/45 text-[0.58rem] uppercase tracking-[0.15em] text-ut-text-muted">
-                      No Art
-                    </div>
-                  )}
+                    {isActive && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                        {playing ? (
+                          <span className="flex h-3.5 items-end gap-[2px]">
+                            <span className="eq-bar" style={{ '--eq-h': '10px', '--eq-speed': '0.45s' } as React.CSSProperties} />
+                            <span className="eq-bar" style={{ '--eq-h': '13px', '--eq-speed': '0.55s', animationDelay: '0.12s' } as React.CSSProperties} />
+                            <span className="eq-bar" style={{ '--eq-h': '9px', '--eq-speed': '0.48s', animationDelay: '0.2s' } as React.CSSProperties} />
+                          </span>
+                        ) : (
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="#ffe6c2">
+                            <path d="M8 5v14l11-7L8 5z" />
+                          </svg>
+                        )}
+                      </div>
+                    )}
+                  </div>
 
                   <div className="min-w-0 flex-1">
-                    <p
-                      className={`truncate text-sm leading-tight ${
-                        isActive ? 'font-semibold text-ut-accent' : 'text-ut-text'
-                      }`}
-                    >
+                    <p className={`truncate text-sm leading-tight ${isActive ? 'font-semibold text-ut-gold' : 'text-ut-text'}`}>
                       {track.title}
                     </p>
                     <p className="mt-0.5 truncate text-xs text-ut-text-muted">
                       {track.artist}
                     </p>
-                    {isActive && (
-                      <p className="text-[0.58rem] uppercase tracking-[0.14em] text-ut-accent/90">
-                        NOW PLAYING
-                      </p>
-                    )}
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <span
+                        className={`rounded border px-1 py-px text-[0.52rem] uppercase tracking-[0.14em] ${
+                          track.language === 'Punjabi'
+                            ? 'border-ut-accent/50 bg-ut-accent/10 text-ut-accent'
+                            : 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400'
+                        }`}
+                      >
+                        {track.language}
+                      </span>
+                      <span className="truncate text-[0.52rem] uppercase tracking-[0.1em] text-ut-text-muted">
+                        {track.category}
+                      </span>
+                    </div>
                   </div>
-
-                  <span className="shrink-0 text-[0.62rem] uppercase tracking-[0.12em] text-ut-text-muted">
-                    {formatDuration(track.durationMs)}
-                  </span>
                 </div>
               </button>
             </li>
