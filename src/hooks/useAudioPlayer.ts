@@ -160,9 +160,13 @@ export function useAudioPlayer() {
       audio
         .play()
         .then(() => setError(null))
-        .catch(() => {
+        .catch((err: unknown) => {
           setPlaying(false);
-          setError('Playback failed. Tap play to retry.');
+          if (err instanceof DOMException && err.name === 'NotSupportedError') {
+            setError('Track unavailable');
+          } else {
+            setError('Playback failed. Tap play to retry.');
+          }
         });
     }
   }, [currentTrack]);
@@ -181,9 +185,13 @@ export function useAudioPlayer() {
     audio
       .play()
       .then(() => setError(null))
-      .catch(() => {
+      .catch((err: unknown) => {
         setPlaying(false);
-        setError('Playback failed. Tap play to retry.');
+        if (err instanceof DOMException && err.name === 'NotSupportedError') {
+          setError('Track unavailable');
+        } else {
+          setError('Playback failed. Tap play to retry.');
+        }
       });
   }, []);
 
