@@ -1,32 +1,46 @@
 import { motion } from 'framer-motion';
 
-export default function Header() {
+interface HeaderProps {
+  radioMode: boolean;
+  onToggleRadio: () => void;
+}
+
+export default function Header({ radioMode, onToggleRadio }: HeaderProps) {
   return (
     <motion.header
       initial={{ opacity: 0, y: -18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="relative z-10 border-b border-ut-border/70 bg-black/35 px-4 py-4 backdrop-blur-md sm:px-6 lg:px-10"
+      className="relative z-20 border-b border-ut-gold/20 bg-black/40 px-4 py-4 backdrop-blur-md sm:px-6 lg:px-10"
     >
       <div className="mx-auto flex w-full max-w-[1400px] items-end justify-between gap-4">
         <div>
-          <p className="font-display text-4xl uppercase leading-[0.78] tracking-[0.16em] text-ut-accent text-glow-ut sm:text-5xl">
-            URBAN THEKA
+          <p className="retro-brand text-5xl sm:text-6xl lg:text-7xl">
+            URBAN&nbsp;THEKA
           </p>
-          <p className="mt-1 text-[0.72rem] uppercase tracking-[0.34em] text-ut-text sm:text-xs">
-            YOUR DIGITAL DESI ADDA
+          <p className="retro-sub mt-2 text-xs sm:text-sm">
+            PUNJABI&nbsp;•&nbsp;HARYANVI&nbsp;•&nbsp;DESI
           </p>
         </div>
 
-        <div className="hidden items-center gap-2 md:flex">
-          {['THEKA FM', 'OPEN 24/7', 'CHILL • DESI • LOUD'].map((tag) => (
-            <span
-              key={tag}
-              className="rounded border border-ut-border bg-black/45 px-2 py-1 text-[0.58rem] uppercase tracking-[0.2em] text-ut-text-muted"
-            >
-              {tag}
-            </span>
-          ))}
+        <div className="hidden items-center gap-3 md:flex">
+          <span className="theka-sticker px-3 py-1.5 text-[0.62rem] text-ut-gold">
+            OPEN 24/7
+          </span>
+          <button
+            id="btn-radio"
+            type="button"
+            onClick={onToggleRadio}
+            className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.24em] transition-all ${
+              radioMode
+                ? 'border-ut-danger/70 bg-ut-danger/15 text-[#ff9a86] shadow-[0_0_20px_rgba(255,77,46,0.25)]'
+                : 'border-ut-border bg-black/45 text-ut-text-muted hover:border-ut-gold/60 hover:text-ut-gold'
+            }`}
+            aria-pressed={radioMode}
+          >
+            <span className={`${radioMode ? 'radio-pulse' : 'h-2 w-2 rounded-full bg-zinc-600'}`} />
+            DESI RADIO
+          </button>
         </div>
       </div>
     </motion.header>

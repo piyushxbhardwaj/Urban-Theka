@@ -1,12 +1,30 @@
+export type Language = 'Punjabi' | 'Haryanvi';
+
+export type Category =
+  | 'Punjabi Classics'
+  | 'Punjabi Folk'
+  | 'Punjabi Bhangra'
+  | 'Punjabi Love'
+  | 'Punjabi Party'
+  | 'Punjabi Hip-Hop'
+  | 'Haryanvi Classics'
+  | 'Haryanvi Folk'
+  | 'Haryanvi Dance'
+  | 'Haryanvi Party'
+  | 'Haryanvi Desi';
+
 export interface Track {
   id: string;
   title: string;
   artist: string;
-  album: string;
+  language: Language;
+  category: Category;
+  year: string;
   artwork?: string;
   audioUrl: string;
-  durationMs: number;
 }
+
+export type RepeatMode = 'off' | 'all' | 'one';
 
 export interface PlayerState {
   currentTrackIndex: number;
@@ -15,5 +33,15 @@ export interface PlayerState {
   progress: number;
   duration: number;
   isMuted: boolean;
+  shuffle: boolean;
+  repeat: RepeatMode;
+  radioMode: boolean;
+  loading: boolean;
   error: string | null;
+}
+
+export interface PlaylistLink {
+  id: string;
+  label: string;
+  url: string;
 }

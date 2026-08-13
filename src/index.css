@@ -5,9 +5,10 @@
   --color-ut-surface: #141421;
   --color-ut-surface-2: #1d1d2f;
   --color-ut-border: #313146;
-  --color-ut-text: #ecebf5;
-  --color-ut-text-muted: #9a98b2;
+  --color-ut-text: #f3ecd9;
+  --color-ut-text-muted: #b4a88f;
   --color-ut-accent: #ff6b2b;
+  --color-ut-gold: #e8a44a;
   --color-ut-danger: #e63946;
   --color-ut-purple: #6b21a8;
 
@@ -22,6 +23,7 @@
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
   min-height: 100dvh;
@@ -30,71 +32,183 @@ body {
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
 #root {
   min-height: 100dvh;
 }
 
-.urban-stage {
-  background:
-    radial-gradient(circle at 18% 22%, rgba(107, 33, 168, 0.28), transparent 45%),
-    radial-gradient(circle at 78% 45%, rgba(230, 57, 70, 0.16), transparent 45%),
-    linear-gradient(180deg, #090911 0%, #09090f 40%, #07070c 100%);
+/* ------------------------------------------------------------------ */
+/* Cinematic retro photo background                                   */
+/* ------------------------------------------------------------------ */
+
+.theka-stage {
+  position: relative;
+  min-height: 100dvh;
+  background: linear-gradient(180deg, #160e08 0%, #0d0906 100%);
+}
+
+.theka-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url("/images/retro/theka-bg.svg");
+  background-size: cover;
+  background-position: center 30%;
+  filter: sepia(0.18) saturate(0.92) contrast(1.02) brightness(0.94);
+}
+
+.theka-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 12, 6, 0.55) 0%,
+    rgba(20, 12, 6, 0.25) 35%,
+    rgba(14, 9, 5, 0.72) 78%,
+    rgba(8, 5, 3, 0.92) 100%
+  );
+}
+
+.theka-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%, transparent 46%, rgba(12, 7, 3, 0.88) 100%);
+}
+
+.theka-tint {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 0%, rgba(232, 164, 74, 0.14), transparent 55%);
+  mix-blend-mode: soft-light;
+}
+
+.theka-grain {
+  position: absolute;
+  inset: -60px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.16;
+  background-image:
+    radial-gradient(rgba(255, 235, 200, 0.5) 0.6px, transparent 0.7px),
+    radial-gradient(rgba(0, 0, 0, 0.55) 0.6px, transparent 0.7px);
+  background-size: 5px 5px, 9px 9px;
+  animation: film-grain 0.9s steps(4) infinite;
+}
+
+/* ------------------------------------------------------------------ */
+/* Glass panels                                                        */
+/* ------------------------------------------------------------------ */
+
+.glass-panel {
+  background: rgba(12, 9, 6, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(232, 164, 74, 0.16);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .ambient {
   pointer-events: none;
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
 }
 
-.ambient-purple {
-  background: radial-gradient(circle at 20% 35%, rgba(107, 33, 168, 0.28), transparent 52%);
-  animation: drift-purple 16s ease-in-out infinite alternate;
+/* ------------------------------------------------------------------ */
+/* Retro typography                                                    */
+/* ------------------------------------------------------------------ */
+
+.retro-brand {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  line-height: 0.82;
+  color: #ffe6b8;
+  text-shadow:
+    0 1px 0 #7a3b12,
+    0 2px 0 #5c2c0c,
+    0 0 22px rgba(255, 107, 43, 0.5),
+    0 0 60px rgba(255, 107, 43, 0.25);
 }
 
-.ambient-orange {
-  background: radial-gradient(circle at 50% 58%, rgba(255, 107, 43, 0.22), transparent 42%);
-  filter: blur(4px);
-  animation: breathe-orange 8s ease-in-out infinite;
+.retro-sub {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.5em;
+  color: #f0c98a;
+  text-shadow: 0 0 12px rgba(232, 164, 74, 0.6);
 }
 
-.ambient-grain {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 0.5px, transparent 0.5px);
-  background-size: 4px 4px;
-  opacity: 0.07;
+.theka-sticker {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  background: linear-gradient(180deg, #2a1608, #170c05);
+  border: 1px solid rgba(232, 164, 74, 0.45);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 14px rgba(0, 0, 0, 0.4);
 }
 
-.ambient-scanlines {
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.06),
-    rgba(255, 255, 255, 0.06) 1px,
-    transparent 1px,
-    transparent 4px
-  );
-  opacity: 0.08;
-  mix-blend-mode: soft-light;
+/* ------------------------------------------------------------------ */
+/* Big START button                                                    */
+/* ------------------------------------------------------------------ */
+
+.btn-theka {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: #ffe9c4;
+  background: linear-gradient(180deg, #ff6b2b 0%, #d4471f 55%, #a33012 100%);
+  border: 1px solid #ffb074;
+  border-radius: 16px;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.5),
+    0 0 34px rgba(255, 107, 43, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -3px 0 rgba(90, 22, 4, 0.6);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
-.ambient-float {
-  background:
-    radial-gradient(circle at 33% 65%, rgba(255, 255, 255, 0.08) 0.8px, transparent 1px),
-    radial-gradient(circle at 72% 38%, rgba(255, 255, 255, 0.06) 0.8px, transparent 1px),
-    radial-gradient(circle at 61% 80%, rgba(255, 255, 255, 0.07) 0.8px, transparent 1px),
-    radial-gradient(circle at 20% 18%, rgba(255, 255, 255, 0.06) 0.8px, transparent 1px);
-  animation: drift-dust 13s linear infinite;
-  opacity: 0.4;
+.btn-theka:hover {
+  filter: brightness(1.08);
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.55),
+    0 0 48px rgba(255, 107, 43, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -3px 0 rgba(90, 22, 4, 0.6);
+  transform: translateY(-2px);
 }
+
+.btn-theka:active {
+  transform: translateY(1px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(90, 22, 4, 0.55);
+}
+
+/* ------------------------------------------------------------------ */
+/* Boombox shell                                                       */
+/* ------------------------------------------------------------------ */
 
 .boombox-shell {
   background:
-    linear-gradient(180deg, #28283a 0%, #181826 45%, #11111c 100%);
+    radial-gradient(circle at 50% -10%, rgba(232, 164, 74, 0.16), transparent 55%),
+    linear-gradient(180deg, #2b241a 0%, #1a1510 45%, #120e0a 100%);
   box-shadow:
     0 40px 90px rgba(0, 0, 0, 0.65),
-    0 0 60px rgba(255, 107, 43, 0.12),
+    0 0 60px rgba(255, 107, 43, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.11);
 }
 
@@ -106,14 +220,14 @@ body {
   width: 95%;
   height: 26%;
   border-radius: 18px;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.09), transparent);
+  background: linear-gradient(to bottom, rgba(255, 235, 200, 0.1), transparent);
   pointer-events: none;
 }
 
 .speaker-grill {
   background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
-    radial-gradient(circle at center, rgba(0, 0, 0, 0.35), transparent 65%);
+    radial-gradient(circle, rgba(255, 224, 170, 0.14) 1px, transparent 1px),
+    radial-gradient(circle at center, rgba(0, 0, 0, 0.4), transparent 65%);
   background-size: 6px 6px, 100% 100%;
 }
 
@@ -127,6 +241,64 @@ body {
   animation: speaker-thump 0.75s ease-in-out infinite;
 }
 
+/* ------------------------------------------------------------------ */
+/* Cassette deck                                                       */
+/* ------------------------------------------------------------------ */
+
+.cassette-deck {
+  background:
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.22));
+}
+
+.reel {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 3px solid #0d0a06;
+  background: radial-gradient(circle at 35% 30%, #efe0bd, #b39a6a 55%, #6f5a33 90%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.reel::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 40% 35%, #d8c396, #8a7348 70%);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.4);
+}
+
+.reel::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 3px;
+  height: 9px;
+  border-radius: 2px;
+  background: #2a1f0e;
+  transform: translateX(-50%);
+  transform-origin: center 13px;
+}
+
+.reel.spinning {
+  animation: reel-spin 1.6s linear infinite;
+}
+
+.reel.spinning::after {
+  animation: reel-wobble 0.8s ease-in-out infinite;
+}
+
+/* ------------------------------------------------------------------ */
+/* LED / indicators                                                    */
+/* ------------------------------------------------------------------ */
+
 .led-dot {
   width: 8px;
   height: 8px;
@@ -134,6 +306,15 @@ body {
   background: var(--color-ut-accent);
   box-shadow: 0 0 12px rgba(255, 107, 43, 0.85);
   animation: blink-led 1.2s steps(2, end) infinite;
+}
+
+.radio-pulse {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #ff4d2e;
+  box-shadow: 0 0 14px rgba(255, 77, 46, 0.95);
+  animation: radio-pulse 1s ease-in-out infinite;
 }
 
 .eq-led {
@@ -148,13 +329,20 @@ body {
   animation: eq-led 0.65s ease-in-out infinite;
 }
 
+.eq-bar {
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to top, #e63946, #ff6b2b);
+  animation: eq-bar var(--eq-speed, 0.6s) ease-in-out infinite;
+}
+
 .knob {
   position: relative;
   width: 44px;
   height: 44px;
   border-radius: 999px;
-  border: 1px solid #52526b;
-  background: radial-gradient(circle at 30% 30%, #424259, #171725 72%);
+  border: 1px solid #7a6a4a;
+  background: radial-gradient(circle at 30% 30%, #6f6248, #241b10 72%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     0 7px 12px rgba(0, 0, 0, 0.45);
@@ -167,7 +355,7 @@ body {
   width: 2px;
   height: 16px;
   border-radius: 2px;
-  background: #ffd4bf;
+  background: #ffe2ba;
   transform-origin: center 15px;
 }
 
@@ -182,25 +370,13 @@ body {
   transform-origin: center 10px;
 }
 
-.yt-frame::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 0.5rem;
-}
-
-.eq-bar {
-  width: 3px;
-  border-radius: 2px;
-  background: linear-gradient(to top, #e63946, #ff6b2b);
-  animation: eq-bar var(--eq-speed, 0.6s) ease-in-out infinite;
-}
-
 .text-glow-ut {
   text-shadow: 0 0 12px rgba(255, 107, 43, 0.55), 0 0 30px rgba(255, 107, 43, 0.22);
 }
+
+/* ------------------------------------------------------------------ */
+/* Scrollbars / range inputs                                           */
+/* ------------------------------------------------------------------ */
 
 ::-webkit-scrollbar {
   width: 7px;
@@ -211,7 +387,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 107, 43, 0.4);
+  background: rgba(232, 164, 74, 0.4);
   border-radius: 99px;
 }
 
@@ -225,7 +401,7 @@ input[type="range"] {
 input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 4px;
-  background: #2a2a3f;
+  background: #3a2c1a;
 }
 
 input[type="range"]::-webkit-slider-thumb {
@@ -235,22 +411,75 @@ input[type="range"]::-webkit-slider-thumb {
   height: 13px;
   border-radius: 999px;
   background: var(--color-ut-accent);
-  border: 1px solid #ffd8c4;
+  border: 1px solid #ffe2ba;
   margin-top: -4px;
 }
 
 input[type="range"]::-moz-range-track {
   height: 4px;
   border-radius: 4px;
-  background: #2a2a3f;
+  background: #3a2c1a;
 }
 
 input[type="range"]::-moz-range-thumb {
   width: 13px;
   height: 13px;
   border-radius: 999px;
-  border: 1px solid #ffd8c4;
+  border: 1px solid #ffe2ba;
   background: var(--color-ut-accent);
+}
+
+/* ------------------------------------------------------------------ */
+/* Keyframes                                                           */
+/* ------------------------------------------------------------------ */
+
+@keyframes film-grain {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-14px, 10px);
+  }
+  50% {
+    transform: translate(12px, -8px);
+  }
+  75% {
+    transform: translate(-8px, -12px);
+  }
+  100% {
+    transform: translate(10px, 8px);
+  }
+}
+
+@keyframes reel-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes reel-wobble {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(20deg);
+  }
+}
+
+@keyframes radio-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.78);
+  }
 }
 
 @keyframes eq-bar {
@@ -260,36 +489,6 @@ input[type="range"]::-moz-range-thumb {
   }
   50% {
     height: var(--eq-h, 18px);
-  }
-}
-
-@keyframes drift-purple {
-  from {
-    transform: translateX(-1%) translateY(-2%);
-  }
-  to {
-    transform: translateX(1%) translateY(2%);
-  }
-}
-
-@keyframes breathe-orange {
-  0%,
-  100% {
-    opacity: 0.42;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.6;
-    transform: scale(1.04);
-  }
-}
-
-@keyframes drift-dust {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-18px);
   }
 }
 
@@ -323,6 +522,36 @@ input[type="range"]::-moz-range-thumb {
   }
   50% {
     transform: scaleY(1);
+  }
+}
+
+@keyframes drift-purple {
+  from {
+    transform: translateX(-1%) translateY(-2%);
+  }
+  to {
+    transform: translateX(1%) translateY(2%);
+  }
+}
+
+@keyframes breathe-orange {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes drift-dust {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-18px);
   }
 }
 

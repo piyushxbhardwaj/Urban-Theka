@@ -1,8 +1,6 @@
-
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { INITIAL_TRACKS } from '../data/tracks';
-import type { PlayerState, Track } from '../types';
+import { CATALOG } from '../data/tracks';
+import type { PlayerState, RepeatMode, Track } from '../types';
 
 function fisherYatesShuffle<T>(items: T[]): T[] {
   const copy = [...items];
@@ -13,180 +11,336 @@ function fisherYatesShuffle<T>(items: T[]): T[] {
   return copy;
 }
 
+/**
+ * Build a shuffled queue that keeps `first` (if any) at the head so the same
+ * song is never immediately repeated.
+ */
+function shuffledQueue(tracks: Track[], first?: Track | null): Track[] {
+  const rest = tracks.filter((t) => t.id !== first?.id);
+  const head = first ?? tracks[0] ?? null;
+  return head ? [head, ...fisherYatesShuffle(rest)] : fisherYatesShuffle(rest);
+}
+
 export function useAudioPlayer() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  
-  const [tracks] = useState<Track[]>(INITIAL_TRACKS);
-  const [queue, setQueue] = useState<Track[]>([]);
-  const [currentTrackIndex, setCurrentTrackIndex] = useState(-1);
-  
+  const historyRef = useRef<Track[]>([]);
+  const pendingPlayRef = useRef(false);
+  const nextRef = useRef<() => void>(() => {});
+
+  const [tracks] = useState<Track[]>(CATALOG);
+  const [queue, setQueue] = useState<Track[]>(CATALOG);
+  const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
+
   const [playing, setPlaying] = useState(false);
   const [volume, setVolumeState] = useState(70);
   const [isMuted, setIsMuted] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shuffle, setShuffle] = useState(false);
+  const [repeat, setRepeat] = useState<RepeatMode>('off');
+  const [radioMode, setRadioMode] = useState(false);
 
   const currentTrack = useMemo(() => {
     if (currentTrackIndex < 0 || currentTrackIndex >= queue.length) return null;
     return queue[currentTrackIndex];
   }, [queue, currentTrackIndex]);
 
-  // Initialize queue
+  // Mutable snapshot of the latest state so stable event listeners and
+  // callbacks never read stale closures.
+  const stateRef = useRef({ queue, currentTrackIndex, repeat, shuffle, radioMode, playing, progress });
   useEffect(() => {
-    const shuffled = fisherYatesShuffle(tracks);
-    setQueue(shuffled);
-    if (shuffled.length > 0) {
-      setCurrentTrackIndex(0);
-    }
-  }, [tracks]);
+    stateRef.current = {
+      queue,
+      currentTrackIndex,
+      repeat,
+      shuffle,
+      radioMode,
+      playing,
+      progress,
+    };
+  }, [queue, currentTrackIndex, repeat, shuffle, radioMode, playing, progress]);
 
-  // Audio setup
+  // Keep the audio "ended" listener pointing at the latest `next` impl.
+  useEffect(() => {
+    nextRef.current = next;
+  });
+
+  const loadTrack = useCallback(
+    (track: Track) => {
+      if (!track) return;
+      const { queue: currentQueue } = stateRef.current;
+      let index = currentQueue.findIndex((t) => t.id === track.id);
+      if (index === -1) {
+        setQueue(shuffledQueue(tracks, track));
+        index = 0;
+      }
+      setCurrentTrackIndex(index);
+      setProgress(0);
+      setDuration(0);
+      setError(null);
+      setLoading(true);
+    },
+    [tracks],
+  );
+
+  // Audio element lifecycle
   useEffect(() => {
     const audio = new Audio();
+    audio.preload = 'auto';
     audioRef.current = audio;
 
-    const handlePlay = () => setPlaying(true);
-    const handlePause = () => setPlaying(false);
-    const handleTimeUpdate = () => setProgress(audio.currentTime);
-    const handleLoadedMetadata = () => {
-      setDuration(audio.duration);
+    const onPlay = () => {
+      setPlaying(true);
+      setLoading(false);
       setError(null);
     };
-    const handleEnded = () => {
-      next();
+    const onPause = () => setPlaying(false);
+    const onWaiting = () => setLoading(true);
+    const onCanPlay = () => setLoading(false);
+    const onPlaying = () => {
+      setPlaying(true);
+      setLoading(false);
     };
-    const handleError = () => {
-      if (audio.src) {
-        setError('Audio file not found or failed to load.');
-        setPlaying(false);
-      }
+    const onTimeUpdate = () => setProgress(audio.currentTime);
+    const onLoadedMetadata = () => setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+    const onEnded = () => nextRef.current();
+    const onError = () => {
+      if (!audio.src) return;
+      setError('Track unavailable');
+      setPlaying(false);
+      setLoading(false);
     };
 
-    audio.addEventListener('play', handlePlay);
-    audio.addEventListener('pause', handlePause);
-    audio.addEventListener('timeupdate', handleTimeUpdate);
-    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
-    audio.addEventListener('ended', handleEnded);
-    audio.addEventListener('error', handleError);
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('pause', onPause);
+    audio.addEventListener('waiting', onWaiting);
+    audio.addEventListener('canplay', onCanPlay);
+    audio.addEventListener('playing', onPlaying);
+    audio.addEventListener('timeupdate', onTimeUpdate);
+    audio.addEventListener('loadedmetadata', onLoadedMetadata);
+    audio.addEventListener('ended', onEnded);
+    audio.addEventListener('error', onError);
 
     return () => {
-      audio.removeEventListener('play', handlePlay);
-      audio.removeEventListener('pause', handlePause);
-      audio.removeEventListener('timeupdate', handleTimeUpdate);
-      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
-      audio.removeEventListener('ended', handleEnded);
-      audio.removeEventListener('error', handleError);
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('pause', onPause);
+      audio.removeEventListener('waiting', onWaiting);
+      audio.removeEventListener('canplay', onCanPlay);
+      audio.removeEventListener('playing', onPlaying);
+      audio.removeEventListener('timeupdate', onTimeUpdate);
+      audio.removeEventListener('loadedmetadata', onLoadedMetadata);
+      audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('error', onError);
       audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
       audioRef.current = null;
     };
   }, []);
 
-  // Sync track to audio element
+  // Sync current track to the audio element.
   useEffect(() => {
-    if (!audioRef.current || !currentTrack) return;
-    
-    const wasPlaying = playing;
-    audioRef.current.src = currentTrack.audioUrl;
-    audioRef.current.load();
-    
-    if (wasPlaying) {
-      audioRef.current.play().catch(() => {
-        // Autoplay might be blocked until user interaction
-        setPlaying(false);
-      });
-    }
-  }, [currentTrack]);
+    const audio = audioRef.current;
+    if (!audio || !currentTrack) return;
+    setLoading(true);
+    setError(null);
+    setProgress(0);
+    audio.src = currentTrack.audioUrl;
+    audio.load();
 
-  // Sync volume
+    const shouldPlay = stateRef.current.playing || pendingPlayRef.current;
+    if (shouldPlay) {
+      pendingPlayRef.current = false;
+      audio
+        .play()
+        .then(() => setError(null))
+        .catch(() => {
+          setPlaying(false);
+          setError('Playback failed. Tap play to retry.');
+        });
+    }
+  }, [currentTrack?.id]);
+
+  // Sync volume + mute.
   useEffect(() => {
-    if (!audioRef.current) return;
-    audioRef.current.volume = isMuted ? 0 : volume / 100;
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.volume = volume / 100;
+    audio.muted = isMuted;
   }, [volume, isMuted]);
 
-  const play = useCallback(async () => {
-    try {
-      await audioRef.current?.play();
-      setError(null);
-    } catch (e) {
-      setError('Playback failed. Please interact with the page first.');
-    }
+  const play = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio
+      .play()
+      .then(() => setError(null))
+      .catch(() => {
+        setPlaying(false);
+        setError('Playback failed. Tap play to retry.');
+      });
   }, []);
 
   const pause = useCallback(() => {
     audioRef.current?.pause();
   }, []);
 
-  const togglePlay = useCallback(async () => {
-    if (playing) {
-      pause();
-    } else {
-      await play();
-    }
-  }, [playing, pause, play]);
+  const togglePlay = useCallback(() => {
+    if (stateRef.current.playing) pause();
+    else play();
+  }, [pause, play]);
 
   const next = useCallback(() => {
-    if (queue.length === 0) return;
-    if (currentTrackIndex + 1 >= queue.length) {
-      // Reshuffle and start over
-      const reshuffled = fisherYatesShuffle(tracks);
-      setQueue(reshuffled);
+    const { queue: q, currentTrackIndex: i, repeat: r, shuffle: sh, radioMode: ra } = stateRef.current;
+    if (q.length === 0) return;
+    const current = q[i] ?? null;
+
+    if (r === 'one' && current) {
+      const audio = audioRef.current;
+      if (audio) {
+        audio.currentTime = 0;
+        void audio.play().catch(() => setPlaying(false));
+      }
+      setProgress(0);
+      return;
+    }
+
+    if (ra) {
+      const candidates = tracks.filter((t) => t.id !== current?.id);
+      const pick = candidates[Math.floor(Math.random() * candidates.length)] ?? tracks[0];
+      if (current) historyRef.current.push(current);
+      if (pick) loadTrack(pick);
+      return;
+    }
+
+    if (i + 1 < q.length) {
+      if (current) historyRef.current.push(current);
+      setCurrentTrackIndex(i + 1);
+      setProgress(0);
+      setError(null);
+      setLoading(true);
+      return;
+    }
+
+    // Reached the end of the queue: keep the party going.
+    if (current) historyRef.current.push(current);
+    if (sh) {
+      setQueue(shuffledQueue(tracks, current));
       setCurrentTrackIndex(0);
     } else {
-      setCurrentTrackIndex(prev => prev + 1);
+      setCurrentTrackIndex(0);
     }
-  }, [currentTrackIndex, queue.length, tracks]);
+    setProgress(0);
+    setError(null);
+    setLoading(true);
+  }, [loadTrack, tracks]);
 
   const previous = useCallback(() => {
-    if (queue.length === 0) return;
-    if (currentTrackIndex <= 0) {
-      setCurrentTrackIndex(0);
-      if (audioRef.current) audioRef.current.currentTime = 0;
-    } else {
-      setCurrentTrackIndex(prev => prev - 1);
+    const { queue: q, currentTrackIndex: i, progress: p } = stateRef.current;
+    if (q.length === 0) return;
+    const audio = audioRef.current;
+
+    // Restart the current song if we are more than 3s in.
+    if (audio && p > 3) {
+      audio.currentTime = 0;
+      setProgress(0);
+      return;
     }
-  }, [currentTrackIndex, queue.length]);
+
+    const history = historyRef.current;
+    if (history.length > 0) {
+      const prevTrack = history.pop();
+      if (prevTrack) loadTrack(prevTrack);
+      return;
+    }
+
+    if (i > 0) {
+      setCurrentTrackIndex(i - 1);
+      setProgress(0);
+      setError(null);
+      setLoading(true);
+    } else {
+      setCurrentTrackIndex(0);
+      setProgress(0);
+    }
+  }, [loadTrack]);
 
   const seek = useCallback((seconds: number) => {
-    if (!audioRef.current) return;
-    audioRef.current.currentTime = seconds;
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = seconds;
     setProgress(seconds);
   }, []);
 
-  const setVolume = useCallback((val: number) => {
-    setVolumeState(Math.max(0, Math.min(100, val)));
-    if (val > 0) setIsMuted(false);
+  const setVolume = useCallback((value: number) => {
+    setVolumeState(Math.max(0, Math.min(100, value)));
+    if (value > 0) setIsMuted(false);
   }, []);
 
   const toggleMute = useCallback(() => {
-    setIsMuted(prev => !prev);
+    setIsMuted((prev) => !prev);
   }, []);
 
-  const selectTrack = useCallback((index: number) => {
-    if (index >= 0 && index < queue.length) {
-      setCurrentTrackIndex(index);
-      setPlaying(true);
+  const toggleShuffle = useCallback(() => {
+    const nextShuffle = !shuffle;
+    const current = stateRef.current.queue[stateRef.current.currentTrackIndex] ?? null;
+    if (nextShuffle) {
+      setQueue(shuffledQueue(tracks, current));
+      setCurrentTrackIndex(0);
+    } else {
+      setQueue(tracks);
+      setCurrentTrackIndex(current ? tracks.findIndex((t) => t.id === current.id) : 0);
     }
-  }, [queue.length]);
+    setShuffle(nextShuffle);
+  }, [shuffle, tracks]);
+
+  const toggleRepeat = useCallback(() => {
+    setRepeat((prev) => (prev === 'off' ? 'all' : prev === 'all' ? 'one' : 'off'));
+  }, []);
+
+  const toggleRadio = useCallback(() => {
+    const nextRadio = !radioMode;
+    const current = stateRef.current.queue[stateRef.current.currentTrackIndex] ?? null;
+    if (nextRadio) {
+      setQueue(shuffledQueue(tracks, current));
+      setCurrentTrackIndex(0);
+    } else {
+      setQueue(tracks);
+      setCurrentTrackIndex(current ? tracks.findIndex((t) => t.id === current.id) : 0);
+    }
+    setRadioMode(nextRadio);
+  }, [radioMode, tracks]);
+
+  const selectTrack = useCallback(
+    (track: Track) => {
+      if (!track) return;
+      const { queue: q, currentTrackIndex: i, playing: wasPlaying } = stateRef.current;
+      const current = q[i] ?? null;
+      if (current && current.id !== track.id) historyRef.current.push(current);
+      if (!wasPlaying) pendingPlayRef.current = true;
+      loadTrack(track);
+    },
+    [loadTrack],
+  );
 
   // Keyboard controls
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if user is typing in an input
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
-
       switch (e.code) {
         case 'Space':
           e.preventDefault();
-          void togglePlay();
+          togglePlay();
           break;
         case 'ArrowRight':
-          seek(Math.min(duration, progress + 5));
+          seek(Math.min(stateRef.current.progress + 5, duration));
           break;
         case 'ArrowLeft':
-          seek(Math.max(0, progress - 5));
+          seek(Math.max(0, stateRef.current.progress - 5));
           break;
         case 'ArrowUp':
           e.preventDefault();
@@ -205,33 +359,53 @@ export function useAudioPlayer() {
         case 'KeyP':
           previous();
           break;
+        case 'KeyS':
+          toggleShuffle();
+          break;
+        case 'KeyR':
+          toggleRepeat();
+          break;
+        case 'KeyD':
+          toggleRadio();
+          break;
       }
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePlay, seek, duration, progress, setVolume, volume, toggleMute, next, previous]);
+  }, [togglePlay, seek, duration, volume, setVolume, toggleMute, next, previous, toggleShuffle, toggleRepeat, toggleRadio]);
 
-  const state: PlayerState = useMemo(() => ({
-    currentTrackIndex,
-    playing,
-    volume,
-    progress,
-    duration,
-    isMuted,
-    error,
-  }), [currentTrackIndex, playing, volume, progress, duration, isMuted, error]);
+  const state: PlayerState = useMemo(
+    () => ({
+      currentTrackIndex,
+      playing,
+      volume,
+      progress,
+      duration,
+      isMuted,
+      shuffle,
+      repeat,
+      radioMode,
+      loading,
+      error,
+    }),
+    [currentTrackIndex, playing, volume, progress, duration, isMuted, shuffle, repeat, radioMode, loading, error],
+  );
 
   return {
     state,
-    tracks: queue,
+    tracks,
     currentTrack,
+    play,
+    pause,
     togglePlay,
     next,
     previous,
     seek,
     setVolume,
     toggleMute,
+    toggleShuffle,
+    toggleRepeat,
+    toggleRadio,
     selectTrack,
   };
 }
