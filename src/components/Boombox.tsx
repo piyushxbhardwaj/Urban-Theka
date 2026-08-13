@@ -44,16 +44,16 @@ export default function Boombox({
 
         <div className="relative z-10 mb-4 flex items-center justify-between gap-2 rounded-xl border border-ut-border bg-black/35 px-3 py-2">
           <p className="font-display text-lg leading-none tracking-[0.18em] text-ut-gold sm:text-xl">
-            URBAN THEKA
+            PANCHAYAT
           </p>
           <div className="flex items-center gap-1.5 text-[0.62rem] uppercase tracking-[0.2em] text-ut-text-muted sm:text-[0.65rem]">
             {state.radioMode ? (
               <span className="flex items-center gap-1.5 rounded border border-ut-danger/60 bg-ut-danger/15 px-1.5 py-0.5 text-[#ff9a86]">
                 <span className="radio-pulse" />
-                DESI RADIO LIVE
+                PANCHAYAT RADIO LIVE
               </span>
             ) : (
-              <span className="rounded border border-ut-border px-1.5 py-0.5">DESI RADIO</span>
+              <span className="rounded border border-ut-border px-1.5 py-0.5">PANCHAYAT RADIO</span>
             )}
             <span className="hidden rounded border border-ut-border px-1.5 py-0.5 sm:inline">OPEN 24/7</span>
           </div>
@@ -71,7 +71,7 @@ export default function Boombox({
                     : state.loading
                       ? 'TUNING IN…'
                       : state.playing
-                        ? 'LIVE FROM THE THEKA'
+                        ? 'LIVE FROM THE PANCHAYAT'
                         : 'RADIO STANDBY'}
                 </span>
                 <span
@@ -161,7 +161,7 @@ function CassetteDeck({ spinning, active }: { spinning: boolean; active: boolean
       </div>
       <div className="mt-2 flex items-center justify-between text-[0.5rem] uppercase tracking-[0.22em] text-ut-text-muted/60">
         <span>TYPE&nbsp;II&nbsp;90MIN</span>
-        <span className="text-ut-gold/70">THEKA&nbsp;RADIO&nbsp;CO.</span>
+        <span className="text-ut-gold/70">PANCHAYAT&nbsp;RADIO&nbsp;CO.</span>
         <span>NORMAL&nbsp;BIAS</span>
       </div>
     </div>
@@ -172,7 +172,7 @@ function Speaker({ side, playing }: { side: 'left' | 'right'; playing: boolean }
   return (
     <div className="relative rounded-2xl border border-ut-border bg-gradient-to-b from-[#241c12] to-[#100c08] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] sm:p-4">
       <p className="mb-2 font-display text-sm uppercase tracking-[0.2em] text-ut-text-muted sm:text-base">
-        {side === 'left' ? 'THEKA FM' : 'DESI LOUD'}
+        {side === 'left' ? 'PANCHAYAT FM' : 'DESI LOUD'}
       </p>
 
       <div className="relative mx-auto aspect-square w-full max-w-[240px] rounded-full border border-ut-border bg-black/50 p-3 sm:p-4">

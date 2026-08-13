@@ -12,7 +12,7 @@ export default function TrackInfo({ state, currentTrack }: TrackInfoProps) {
     return (
       <div className="flex min-h-[86px] flex-col justify-center">
         <h2 className="font-display text-2xl uppercase leading-none tracking-[0.08em] text-ut-text sm:text-[1.75rem]">
-          URBAN THEKA
+          PANCHAYAT
         </h2>
         <p className="mt-1 text-xs uppercase tracking-[0.18em] text-ut-accent">
           PUNJABI • HARYANVI • DESI

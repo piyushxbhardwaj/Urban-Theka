@@ -15,8 +15,8 @@ export default function Header({ radioMode, onToggleRadio }: HeaderProps) {
     >
       <div className="mx-auto flex w-full max-w-[1400px] items-end justify-between gap-4">
         <div>
-          <p className="retro-brand text-5xl sm:text-6xl lg:text-7xl">
-            URBAN&nbsp;THEKA
+          <p className="retro-brand text-4xl sm:text-6xl lg:text-7xl">
+            PANCHAYAT
           </p>
           <p className="retro-sub mt-2 text-xs sm:text-sm">
             PUNJABI&nbsp;•&nbsp;HARYANVI&nbsp;•&nbsp;DESI
@@ -39,7 +39,7 @@ export default function Header({ radioMode, onToggleRadio }: HeaderProps) {
             aria-pressed={radioMode}
           >
             <span className={`${radioMode ? 'radio-pulse' : 'h-2 w-2 rounded-full bg-zinc-600'}`} />
-            DESI RADIO
+            PANCHAYAT RADIO
           </button>
         </div>
       </div>

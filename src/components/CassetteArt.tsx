@@ -43,7 +43,7 @@ export default function CassetteArt({ category, label, size = 'md' }: CassetteAr
     >
       <div className="absolute inset-0 opacity-40" style={{ background: 'repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0,0,0,0.28) 2px 3px)' }} />
       <span className="relative z-10 text-[0.5rem] font-bold uppercase tracking-[0.18em] text-[#ffe6c2]">
-        THEKA
+        PANCHAYAT
       </span>
       <div className="relative z-10 flex flex-col items-center justify-center">
         <div className="flex h-[38%] min-h-4 w-full items-center justify-center rounded-[3px] border border-black/50 bg-[#17110b]/85 shadow-inner">

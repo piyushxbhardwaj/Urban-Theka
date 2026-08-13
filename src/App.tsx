@@ -94,7 +94,7 @@ function App() {
         </main>
 
         <footer className="relative z-10 border-t border-ut-gold/15 bg-black/40 py-3 text-center text-[11px] uppercase tracking-[0.18em] text-ut-text-muted/60 backdrop-blur-sm">
-          NO REQUESTS&nbsp;•&nbsp;JUST VIBES&nbsp;•&nbsp;URBAN&nbsp;THEKA&nbsp;FM
+          NO REQUESTS&nbsp;•&nbsp;JUST VIBES&nbsp;•&nbsp;PANCHAYAT&nbsp;FM
         </footer>
       </div>
 
@@ -130,7 +130,7 @@ function App() {
                 </button>
               </div>
               <p className="text-[0.64rem] uppercase tracking-[0.18em] text-ut-gold">
-                {state.radioMode ? 'DESI RADIO — MIXED STREAM' : `${tracks.length} TRACKS IN THE THEKA`}
+                {state.radioMode ? 'PANCHAYAT RADIO — MIXED STREAM' : `${tracks.length} TRACKS IN THE PANCHAYAT`}
               </p>
             </div>
 
@@ -156,7 +156,7 @@ function App() {
                 aria-pressed={state.radioMode}
               >
                 <span className={`${state.radioMode ? 'radio-pulse' : 'h-2 w-2 rounded-full bg-zinc-600'}`} />
-                {state.radioMode ? 'DESI RADIO ON' : 'TURN ON DESI RADIO'}
+                {state.radioMode ? 'PANCHAYAT RADIO ON' : 'TURN ON PANCHAYAT RADIO'}
               </button>
 
               <p className="pt-1 text-[0.58rem] uppercase leading-relaxed tracking-[0.16em] text-ut-text-muted/60">
@@ -208,8 +208,8 @@ function App() {
               <p className="theka-sticker mb-5 px-4 py-1.5 text-[0.7rem] tracking-[0.4em] text-ut-gold">
                 ESTD&nbsp;SINCE&nbsp;THE&nbsp;70S
               </p>
-              <h1 className="retro-brand text-7xl sm:text-8xl lg:text-9xl">
-                URBAN&nbsp;THEKA
+              <h1 className="retro-brand text-6xl sm:text-7xl lg:text-8xl">
+                PANCHAYAT
               </h1>
               <p className="retro-sub mt-4 text-sm sm:text-lg">
                 PUNJABI&nbsp;•&nbsp;HARYANVI&nbsp;•&nbsp;DESI
@@ -224,7 +224,7 @@ function App() {
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M8 5v14l11-7L8 5z" />
                 </svg>
-                START&nbsp;THEKA
+                START&nbsp;PANCHAYAT
               </button>
 
               <p className="mt-6 text-[0.64rem] uppercase tracking-[0.28em] text-ut-text-muted">
